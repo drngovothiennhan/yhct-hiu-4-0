@@ -1,8 +1,8 @@
 {
   "id":"/",
-  "name":"YHCT HIU 4.0 · My HIU YHCT",
-  "short_name":"YHCT HIU",
-  "description":"Hệ sinh thái học thuật all-in-one Y học Cổ truyền cho sinh viên HIU",
+  "name":"HIU TMC · Study OS",
+  "short_name":"Study OS",
+  "description":"Study OS của HIU TMC: ôn tập ngắt quãng, luyện thi và AI học thuật có nguồn cho sinh viên Y học Cổ truyền HIU",
   "start_url":"/",
   "scope":"/",
   "display":"standalone",

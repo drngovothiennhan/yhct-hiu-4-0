@@ -76,6 +76,8 @@ jobs:
         run: node scripts/exam-date-review-check.mjs
       - name: Mobile floating-button layout contract
         run: node scripts/mobile-fab-check.mjs
+      - name: PWA shortcuts and SEO identity contract
+        run: node scripts/pwa-seo-identity-check.mjs
       - name: Quiz points anti-farm contract
         run: node scripts/quiz-points-anti-farm-check.mjs
       - name: Quiz learning loop contract
