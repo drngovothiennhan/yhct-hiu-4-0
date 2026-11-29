@@ -24,6 +24,7 @@ const checks=[
   ['flag defaults to OFF when VITE_GAMES_ENABLED is unset',(await evalFlag({}))===false],
   ['flag stays OFF for non-"true" values',(await evalFlag({VITE_GAMES_ENABLED:'1'}))===false&&(await evalFlag({VITE_GAMES_ENABLED:'false'}))===false],
   ['flag turns ON only with VITE_GAMES_ENABLED=true',(await evalFlag({VITE_GAMES_ENABLED:'true'}))===true],
+  ['flag is a direct build-time comparison so the minifier drops game UI',/\.VITE_GAMES_ENABLED==='true';/.test(features)&&!/trim\(|toLowerCase\(/.test(features)],
   ['App imports the flag',app.includes("import {GAMES_ENABLED} from './config/features';")],
   ['/garden deep link falls back to feed when off',app.includes("return id==='garden'&&!GAMES_ENABLED?'feed':id")&&app.includes("if(!GAMES_ENABLED&&normalizeModulePath(window.location.pathname)==='/garden')replaceRoute('feed')")],
   ['programmatic go(garden) is redirected to feed when off',app.includes("const next:ModuleId=target==='garden'&&!GAMES_ENABLED?'feed':target")],
