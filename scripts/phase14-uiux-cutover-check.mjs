@@ -26,7 +26,9 @@ need(app,/Cộng đồng học thuật/,'community must remain reachable as a se
 need(app,/communityOpen&&<AcademicFeed/,'academic feed must lazy-render only when the secondary community surface is opened');
 need(app,/requestNotifications/,'notifications must remain reachable from secondary tools');
 need(app,/notificationBadge/,'secondary notification UI must keep canonical unread state');
-need(app,/Game YHCT/,'game must remain reachable in secondary tools');
+// Owner decision 2026-11-29: the game area is hidden behind GAMES_ENABLED (default off).
+need(app,/\{GAMES_ENABLED&&member&&<button className=\{tab==='garden'/,'desktop game entry must be gated by GAMES_ENABLED');
+need(app,/\{GAMES_ENABLED&&member&&<button onClick=\{\(\)=>go\('garden'\)\}/,'mobile game entry must be gated by GAMES_ENABLED');
 need(app,/Lịch hoạt động/,'schedule must remain reachable in secondary tools');
 need(app,/Điểm hoạt động/,'DRL must remain reachable in secondary tools');
 need(app,/adminLabel/,'admin/learning management access must remain reachable');
