@@ -10,7 +10,7 @@ const timeout=requestDeadline(5);await new Promise(resolve=>setTimeout(resolve,1
 const disposed=requestDeadline(5);disposed.dispose();await new Promise(resolve=>setTimeout(resolve,15));assert.equal(disposed.signal.aborted,false);
 const {aiNavigationTarget}=await load('src/services/aiNavigation.ts');
 assert.equal(aiNavigationTarget('Mở trung tâm nghiên cứu')?.path,'/research');
-assert.equal(aiNavigationTarget('Vào HIU - Y - Quán')?.path,'/garden');
+assert.equal(aiNavigationTarget('Vào HIU - Y - Quán'),null,'game area is no longer an AI navigation target');
 assert.equal(aiNavigationTarget('Hãy mở luyện thi')?.path,'/exam');
 assert.equal(aiNavigationTarget('Giải thích sinh lý để luyện thi'),null);
 assert.equal(aiNavigationTarget('Mở bài thuốc là gì?'),null);
