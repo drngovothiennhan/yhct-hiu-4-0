@@ -3,3 +3,15 @@
 .member-registration-monitor{margin-top:16px}.member-registration-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.member-registration-toolbar button{display:inline-flex;align-items:center;gap:7px}.member-registration-toolbar svg{width:17px;height:17px}.member-registration-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}.member-registration-stats span{display:grid;gap:2px;padding:12px;border-radius:14px;background:color-mix(in srgb,var(--panel,#fff) 90%,var(--accent,#8c2f39) 10%)}.member-registration-stats b{font-size:1.2rem}.member-registration-list{display:grid;gap:8px}.member-registration-row{display:grid;grid-template-columns:minmax(180px,1.2fr) minmax(150px,.8fr) minmax(150px,.9fr) auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid color-mix(in srgb,currentColor 12%,transparent)}.member-registration-row span{display:grid;gap:2px;min-width:0}.member-registration-row small{color:var(--muted,#68707c);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.member-registration-status{font-size:.78rem;font-weight:900;border-radius:999px;padding:6px 9px;white-space:nowrap}.member-registration-status[data-status="activated"]{background:rgba(45,143,91,.12)}.member-registration-status[data-status="awaiting_email"]{background:rgba(205,143,35,.14)}.member-registration-status[data-status="conflict"]{background:rgba(177,52,52,.12)}
 
 @media(max-width:720px){.member-register-launch{right:12px;bottom:calc(82px + env(safe-area-inset-bottom));padding:10px 12px}.member-register-dialog{padding:20px 16px;border-radius:20px}.member-register-grid{grid-template-columns:1fr}.member-registration-stats{grid-template-columns:1fr}.member-registration-row{grid-template-columns:1fr auto}.member-registration-row>span:nth-child(2),.member-registration-row>span:nth-child(3){grid-column:1/-1}.member-activation-toast{right:10px;top:10px;width:calc(100vw - 20px)}}
+/* Mobile (2026-11-29): nút nổi không che nội dung đọc.
+   - Khách: chỉ còn một nút nổi (Đăng ký), linh thú khách ẩn vì chỉ nhắc đăng nhập.
+   - Nút Đăng ký thu gọn, nằm ngay trên thanh điều hướng dưới.
+   - Trang học có khoảng trống cuối trang để cuộn nội dung lên khỏi nút nổi. */
+@media(max-width:720px){
+  .member-register-launch{bottom:calc(76px + env(safe-area-inset-bottom));width:48px;height:48px;padding:0;justify-content:center;gap:0}
+  .member-register-launch svg{width:20px;height:20px}
+  /* Chữ vẫn còn cho trình đọc màn hình (tên nút), chỉ ẩn khỏi mắt. */
+  .member-register-launch>span{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+  .study-os-v2__spirit-pet[data-pet-status="guest"]{display:none}
+  .study-os-v2{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}
+}
