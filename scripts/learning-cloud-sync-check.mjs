@@ -27,6 +27,8 @@ for(const marker of [
   "learning-sync?snapshot=1",
   "restoreStudentJourney",
   "replaceReviewCards",
+  "mergeReviewCards(localCards,remote.reviewCards)",
+  "clientUpdatedAt:clientUpdatedAtFor(memberId)",
   "shouldRestoreRemote",
   "study-os-web-v2-cross-device",
 ]){
