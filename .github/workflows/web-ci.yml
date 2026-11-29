@@ -72,6 +72,8 @@ jobs:
         run: node scripts/learning-cloud-sync-check.mjs
       - name: Per-card review merge regression
         run: node scripts/review-merge-check.mjs
+      - name: Exam-date review scheduling regression
+        run: node scripts/exam-date-review-check.mjs
       - name: Quiz points anti-farm contract
         run: node scripts/quiz-points-anti-farm-check.mjs
       - name: Quiz learning loop contract
