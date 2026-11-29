@@ -1,5 +1,6 @@
 import {SUPABASE_PUBLISHABLE_KEY,SUPABASE_URL,supabase} from './authService';
 import {latestReviewAt,mergeReviewCards,readReviewCards,replaceReviewCards} from './adaptiveReview';
+import {syncReviewCardsWithServer} from './serverReviewCardsService';
 import {hasMeaningfulStudentJourney,readStudentJourney,restoreStudentJourney} from './studentJourneyService';
 
 const DAILY_HISTORY_PREFIX='yhct-study-os-daily-v1:';
@@ -143,6 +144,7 @@ export async function syncLearningCloud(memberId:string,force=false):Promise<boo
         return false;
       }
       writeLastSync(memberId,Date.now());
+      void syncReviewCardsWithServer(memberId);
       window.dispatchEvent(new CustomEvent('yhct:learning-cloud-synced',{detail:{memberId,syncedAt:new Date().toISOString()}}));
       return true;
     }catch(error){
@@ -178,7 +180,8 @@ export function startLearningCloudSync(memberId:string){
     schedule(true);
   };
 
-  void restoreLearningCloud(memberId).finally(attach);
+  // Sau khi khôi phục snapshot (mang nội dung thẻ), đồng bộ lịch ôn theo từng thẻ với máy chủ.
+  void restoreLearningCloud(memberId).finally(()=>{attach();void syncReviewCardsWithServer(memberId)});
 
   return()=>{
     disposed=true;

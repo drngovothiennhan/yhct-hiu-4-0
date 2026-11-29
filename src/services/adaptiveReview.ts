@@ -40,6 +40,28 @@ export function mergeReviewCards(local:ReviewCard[],remote:unknown):ReviewCard[]
   }
   return [...byId.values()].sort((a,b)=>(b.reviewedAt||0)-(a.reviewedAt||0)).slice(0,REVIEW_CARD_LIMIT);
 }
+// Trạng thái thẻ do máy chủ giữ (learning_review_cards_list_v1 / merge_v1): chỉ có lịch ôn, không có nội dung.
+export type ServerCardState={id:string;subject?:string|null;due:number;interval:number;streak:number;lastAttempt:string;reviewedAt:number};
+function validServerState(s:ServerCardState){return s&&typeof s.id==='string'&&s.id.length>0&&Number.isFinite(s.due)&&Number.isFinite(s.interval)&&s.interval>=0&&Number.isInteger(s.streak)&&s.streak>=0&&typeof s.lastAttempt==='string'&&Number.isFinite(s.reviewedAt)}
+// Áp lịch ôn từ máy chủ lên thẻ trên máy: chỉ khi máy chủ có lần ôn mới hơn. Nội dung thẻ (câu, đáp án,
+// nguồn) giữ nguyên. Thẻ máy chủ có mà máy này chưa có nội dung thì bỏ qua (nội dung đến từ snapshot).
+export function applyServerCardStates(local:ReviewCard[],server:unknown):{cards:ReviewCard[];changed:number}{
+  if(!Array.isArray(server))return{cards:local,changed:0};
+  const byId=new Map<string,ServerCardState>();
+  for(const raw of server){const state=raw as ServerCardState;if(validServerState(state))byId.set(state.id,state)}
+  let changed=0;
+  const cards=local.map(card=>{
+    const state=byId.get(card.id);
+    if(!state||state.reviewedAt<=(card.reviewedAt||0))return card;
+    changed++;
+    return{...card,subject:card.subject||state.subject||undefined,due:state.due,interval:state.interval,streak:state.streak,lastAttempt:state.lastAttempt,reviewedAt:state.reviewedAt};
+  });
+  return{cards,changed};
+}
+// Thẻ cần gửi lên máy chủ: đã có mốc ôn và ôn sau lần gửi thành công gần nhất.
+export function reviewCardsToPush(cards:ReviewCard[],since:number,limit=REVIEW_CARD_LIMIT){
+  return cards.filter(card=>(card.reviewedAt||0)>since).slice(0,limit).map(card=>({id:card.id,subject:card.subject||null,due:card.due,interval:card.interval,streak:card.streak,lastAttempt:card.lastAttempt,reviewedAt:card.reviewedAt,correct:card.lastAttempt?card.streak>0:null}));
+}
 export function latestReviewAt(cards:ReviewCard[]):number{return cards.reduce((max,card)=>Math.max(max,card.reviewedAt||0),0)}
 export function readReviewCards(identity:string|null):ReviewCard[]{
   try{const data=JSON.parse(localStorage.getItem(key(identity))||'[]');return Array.isArray(data)?data.filter((c:ReviewCard)=>validReviewCard(c)).slice(0,REVIEW_CARD_LIMIT):[]}catch{return []}
