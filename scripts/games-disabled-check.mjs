@@ -20,7 +20,25 @@ function gardenButtonsGated(){
   return hits.every(hit=>{const start=app.lastIndexOf('<button',hit.index);return start>0&&app.slice(Math.max(0,start-24),start)==='{GAMES_ENABLED&&member&&'});
 }
 
+// AI không còn lối vào game (chủ dự án 2026-11-29).
+const toolsSrc=read('api/_lib/ai-tools.js');
+const navSrc=read('src/services/aiNavigation.ts');
+const savedEnv=process.env.VITE_GAMES_ENABLED;
+delete process.env.VITE_GAMES_ENABLED;
+const aiTools=await import(`../api/_lib/ai-tools.js?off=${Date.now()}`);
+process.env.VITE_GAMES_ENABLED='true';
+const aiToolsOn=await import(`../api/_lib/ai-tools.js?on=${Date.now()}`);
+if(savedEnv===undefined)delete process.env.VITE_GAMES_ENABLED;else process.env.VITE_GAMES_ENABLED=savedEnv;
+const navJs=ts.transpileModule(navSrc,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2020}}).outputText;
+const {aiNavigationTarget}=await import(`data:text/javascript;base64,${Buffer.from(navJs).toString('base64')}`);
+const allRoles=['guest','member','mod','super_mod','admin'];
+
 const checks=[
+  ['AI garden tool is absent for every role when games are off',allRoles.every(role=>!aiTools.aiToolsForRole(role).some(t=>t.name==='get_my_garden_status'))&&!aiTools.AI_TOOL_NAMES.includes('get_my_garden_status')],
+  ['AI garden tool only returns with VITE_GAMES_ENABLED=true (same flag as UI)',aiToolsOn.aiToolsForRole('member').some(t=>t.name==='get_my_garden_status')&&toolsSrc.includes("String(process.env.VITE_GAMES_ENABLED||'')==='true'")],
+  ['AI cannot execute the garden tool when games are off',await aiTools.executeAiTool({},'member',{name:'get_my_garden_status',arguments:'{}'}).then(()=>false,e=>/not allowed/i.test(String(e?.message)))],
+  ['AI navigation no longer maps game phrases',['Mở game','Vào HIU - Y - Quán','Mở Gia Viên','Vào gia viên dược thảo'].every(text=>aiNavigationTarget(text)===null)&&!/\/garden/.test(navSrc)],
+  ['AI navigation still routes study modules',aiNavigationTarget('Mở luyện thi')?.path==='/exam'&&aiNavigationTarget('Mở lịch học')?.path==='/schedule'],
   ['flag defaults to OFF when VITE_GAMES_ENABLED is unset',(await evalFlag({}))===false],
   ['flag stays OFF for non-"true" values',(await evalFlag({VITE_GAMES_ENABLED:'1'}))===false&&(await evalFlag({VITE_GAMES_ENABLED:'false'}))===false],
   ['flag turns ON only with VITE_GAMES_ENABLED=true',(await evalFlag({VITE_GAMES_ENABLED:'true'}))===true],

@@ -6,6 +6,9 @@ const MAX_RESEARCH_ITEMS=8;
 const MAX_KNOWLEDGE_ITEMS=6;
 
 const EMPTY_SCHEMA={type:'object',properties:{},required:[],additionalProperties:false};
+// Khu game tắt (chủ dự án 2026-11-29): AI không đọc/trả trạng thái Gia Viên. Cùng cờ với giao diện
+// (VITE_GAMES_ENABLED, Vercel cấp cho cả hàm serverless). RPC herb_garden_ai_status_v1 và dữ liệu giữ nguyên.
+const GAMES_ENABLED=String(process.env.VITE_GAMES_ENABLED||'')==='true';
 
 const TOOL_REGISTRY={
   get_my_drl_history:{
@@ -13,11 +16,11 @@ const TOOL_REGISTRY={
     description:'Đọc lịch sử điểm rèn luyện đã công bố của chính thành viên đang đăng nhập. Chỉ dùng khi người dùng hỏi về điểm/hoạt động rèn luyện của bản thân.',
     parameters:EMPTY_SCHEMA,rpcArgs:()=>({}),normalize:data=>Array.isArray(data)?data.slice(0,MAX_MEMBER_HISTORY):[]
   },
-  get_my_garden_status:{
+  ...(GAMES_ENABLED?{get_my_garden_status:{
     minRole:'member',rpc:'herb_garden_ai_status_v1',
     description:'Đọc trạng thái Gia Viên Dược Thảo của chính thành viên, gồm cây đang trồng, lượt tưới và thời điểm tưới kế tiếp. Chỉ đọc, không tự tưới cây.',
     parameters:EMPTY_SCHEMA,rpcArgs:()=>({}),normalize:data=>data&&typeof data==='object'?data:{}
-  },
+  }}:{}),
   list_research_opportunities:{
     minRole:'member',rpc:'research_opportunities_feed_v1',
     description:'Liệt kê cơ hội nghiên cứu đang mở trong hệ thống cho thành viên. Không đăng ký hoặc thay đổi dữ liệu.',
