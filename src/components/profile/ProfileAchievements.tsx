@@ -3,6 +3,7 @@ import {Award,BookOpenCheck,Brain,Flame,GraduationCap,RefreshCw,Sparkles,Trophy}
 import type {Member} from '../../types';
 import {readStudentJourney,subscribeStudentJourney,type StudentJourney} from '../../services/studentJourneyService';
 import {fetchHiuYQuanProfileProgress,type HiuYQuanProfileProgress} from '../../services/profileAchievementService';
+import {GAMES_ENABLED} from '../../config/features';
 import './profile-achievements.css';
 
 type Props={member:Member};
@@ -17,13 +18,13 @@ export default function ProfileAchievements({member}:Props){
 
   useEffect(()=>{const next=readStudentJourney(member.id);setJourney(next);return subscribeStudentJourney(member.id,setJourney)},[member.id]);
   const syncGame=async()=>{setGameBusy(true);setGameUnavailable(false);try{setGame(await fetchHiuYQuanProfileProgress())}catch{setGame(null);setGameUnavailable(true)}finally{setGameBusy(false)}};
-  useEffect(()=>{void syncGame()},[member.id]);
+  useEffect(()=>{if(GAMES_ENABLED)void syncGame()},[member.id]);
 
   const visited=useMemo(()=>moduleCount(journey),[journey.moduleVisits]);
   const score=typeof journey.lastExamScore==='number'?`${journey.lastExamScore}%`:'—';
 
   return <article className="profile-achievements-card" aria-label="Thành tích học tập">
-    <header className="profile-achievements-head"><div><span><Sparkles/></span><div><h3>Thành tích học tập</h3><p>Tiến độ học trên thiết bị này và danh hiệu HIU Y Quán được xác nhận từ máy chủ.</p></div></div><button type="button" onClick={()=>void syncGame()} disabled={gameBusy}><RefreshCw/>Đồng bộ game</button></header>
+    <header className="profile-achievements-head"><div><span><Sparkles/></span><div><h3>Thành tích học tập</h3><p>{GAMES_ENABLED?'Tiến độ học trên thiết bị này và danh hiệu HIU Y Quán được xác nhận từ máy chủ.':'Tiến độ học trên thiết bị này.'}</p></div></div>{GAMES_ENABLED&&<button type="button" onClick={()=>void syncGame()} disabled={gameBusy}><RefreshCw/>Đồng bộ game</button>}</header>
 
     <section className="profile-learning-progress" aria-label="Tiến độ học trên thiết bị này">
       <div className="profile-achievements-label"><BookOpenCheck/><span><b>Tiến độ học</b><small>Lưu trên thiết bị này</small></span></div>
@@ -37,11 +38,11 @@ export default function ProfileAchievements({member}:Props){
       </div>
     </section>
 
-    <section className="profile-game-progress" aria-label="Tiến độ HIU Y Quán">
+    {GAMES_ENABLED&&<section className="profile-game-progress" aria-label="Tiến độ HIU Y Quán">
       <div className="profile-achievements-label"><Award/><span><b>HIU Y Quán</b><small>Tiến độ do máy chủ game xác nhận</small></span></div>
       {gameBusy&&<div className="profile-game-sync" role="status">Đang đồng bộ danh hiệu HIU Y Quán…</div>}
       {!gameBusy&&game&&<div className="profile-game-title"><div><small>DANH HIỆU HIỆN TẠI</small><strong>{game.title}</strong><span>Cấp {game.level} · {game.xp} XP</span></div><div className="profile-game-metrics"><span><b>{game.streakDays}</b><small>chuỗi ngày game</small></span><span><b>{game.masteryUnlocked}</b><small>mastery đã mở</small></span></div></div>}
       {!gameBusy&&gameUnavailable&&<div className="profile-game-sync profile-game-sync--muted">Chưa đồng bộ được HIU Y Quán. Hồ sơ và tiến độ học vẫn hoạt động bình thường.</div>}
-    </section>
+    </section>}
   </article>;
 }
