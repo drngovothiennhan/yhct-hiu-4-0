@@ -105,7 +105,7 @@ async function runCase(name,width,height,port){
     await send('Page.navigate',{url:target});await waitReady();
     const state=await inspect();assertStableBoot(state);
     if(!String(version.product||'').startsWith('Chrome/'))throw new Error(`${name}: browser is not Chrome: ${version.product}`);
-    if(!state.title.includes('YHCT HIU 4.0'))throw new Error(`${name}: unexpected title ${state.title}`);
+    if(!state.title.includes('HIU TMC · Study OS'))throw new Error(`${name}: unexpected title ${state.title}`);
     if(name==='mobile'&&(state.innerWidth!==width||state.innerWidth>980||state.mode!=='mobile'||!state.bottomNav||state.aside))throw new Error(`mobile: responsive contract failed: ${JSON.stringify(state)}`);
     if(name==='desktop'&&(state.innerWidth<981||state.mode!=='desktop'||!state.aside||state.bottomNav))throw new Error(`desktop: responsive contract failed: ${JSON.stringify(state)}`);
     const themeAudit=await auditThemeRecovery(state);
