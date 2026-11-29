@@ -2,7 +2,8 @@ import type {ModuleId} from '../modules/moduleContract';
 
 export type StudentYear=1|2|3|4|5|6;
 export type StudyGoal='daily'|'exam'|'research'|'clinical';
-export type StudentPreferences={year:StudentYear;focus:string;goal:StudyGoal;dailyMinutes:10|20|30|45};
+// examDate: ngày thi người học tự đặt (YYYY-MM-DD), dùng để ôn ngắt quãng không hẹn thẻ quá ngày thi.
+export type StudentPreferences={year:StudentYear;focus:string;goal:StudyGoal;dailyMinutes:10|20|30|45;examDate?:string};
 export type StudentJourney={
   version:1;
   preferences?:StudentPreferences;

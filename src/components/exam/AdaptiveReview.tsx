@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {ChevronDown} from 'lucide-react';
-import {readReviewCards,saveReviewCard,scheduleReview,type ReviewCard} from '../../services/adaptiveReview';
+import {readExamAt,readReviewCards,saveReviewCard,scheduleReview,type ReviewCard} from '../../services/adaptiveReview';
 import {getPracticeQuizConfig} from '../../services/practiceQuizService';
 import QuestionReasoningGuide from './QuestionReasoningGuide';
 import SubjectPicker from './SubjectPicker';
@@ -18,7 +18,7 @@ export default function AdaptiveReview({identity}:{identity:string|null}){
  const due=useMemo(()=>validCards.filter(card=>card.due<=now&&(!subject||card.subject===subject)).sort((a,b)=>a.due-b.due),[validCards,now,subject]);
  const sessionCards=due.slice(0,count===0?due.length:Math.max(0,count-reviewed)),card=sessionCards[0];
  const lastRated=useRef('');
- const rate=(correct:boolean)=>{if(!card||!revealed)return;const turn=`${card.id}:${card.lastAttempt}`;if(lastRated.current===turn)return;lastRated.current=turn;const ok=saveReviewCard(identity,scheduleReview(card,correct,crypto.randomUUID()));if(!ok)lastRated.current='';else setReviewed(value=>value+1);setNotice(ok?(correct?'Đã lên lịch ôn tiếp.':'Sẽ nhắc ôn lại sau 10 phút.'):'Không lưu được lịch ôn trên thiết bị. Vui lòng kiểm tra dung lượng.');};
+ const rate=(correct:boolean)=>{if(!card||!revealed)return;const turn=`${card.id}:${card.lastAttempt}`;if(lastRated.current===turn)return;lastRated.current=turn;const ok=saveReviewCard(identity,scheduleReview(card,correct,crypto.randomUUID(),Date.now(),readExamAt(identity)));if(!ok)lastRated.current='';else setReviewed(value=>value+1);setNotice(ok?(correct?'Đã lên lịch ôn tiếp.':'Sẽ nhắc ôn lại sau 10 phút.'):'Không lưu được lịch ôn trên thiết bị. Vui lòng kiểm tra dung lượng.');};
  return <section className="panel adaptive-review"><h2>Ôn tập ngắt quãng</h2><p>{due.length} thẻ đến hạn · {validCards.length} thẻ thuộc các thư mục HIU hiện hành. Chọn thư mục và số thẻ muốn ôn; lịch ôn lưu riêng trên thiết bị này, không thay đổi điểm thi.</p>
  <div className="adaptive-review__controls">
    <SubjectPicker label="Nội dung" allLabel="Tất cả nội dung" subjects={subjects} value={subject} disabled={!bankReady} onChange={value=>{setSubject(value);setRevealed(false)}}/>

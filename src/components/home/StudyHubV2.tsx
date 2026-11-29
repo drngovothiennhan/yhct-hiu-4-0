@@ -3,7 +3,7 @@ import {useEffect,useMemo,useState,type FormEvent} from 'react';
 import {ArrowRight,BookOpen,Brain,FlaskConical,GraduationCap,Sparkles,Target} from 'lucide-react';
 import type {Member} from '../../types';
 import type {ModuleId} from '../../modules/moduleContract';
-import {readReviewCards,type ReviewCard} from '../../services/adaptiveReview';
+import {parseExamDate,readReviewCards,type ReviewCard} from '../../services/adaptiveReview';
 import {getPracticeQuizConfig} from '../../services/practiceQuizService';
 import {readStudentJourney,saveStudentPreferences,subscribeStudentJourney} from '../../services/studentJourneyService';
 import {askStudyGemini} from '../../services/studyAiService';
@@ -146,6 +146,15 @@ export default function StudyHubV2({member,onNavigate,onLogin}:Props){
 
   const submit=(event:FormEvent)=>{event.preventDefault();execute(query)};
   const useQuickAction=(item:QuickAction)=>execute(item.seed);
+  // Ngày thi: người học tự đặt; bộ lập lịch ôn sẽ không hẹn thẻ quá ngày này.
+  const examDate=journey.preferences?.examDate||'';
+  const examAt=parseExamDate(examDate);
+  const examDaysLeft=examAt===null?null:Math.ceil((examAt-new Date().setHours(7,0,0,0))/86400000);
+  const changeExamDate=(next:string)=>{
+    if(!journey.preferences)return;
+    const value=parseExamDate(next)===null?undefined:next;
+    if(value!==journey.preferences.examDate)saveStudentPreferences({...journey.preferences,examDate:value},memberId);
+  };
   const changeMissionFocus=(next:string)=>{
     const value=cleanText(next,80);
     if(!value||!journey.preferences)return;
@@ -173,6 +182,7 @@ export default function StudyHubV2({member,onNavigate,onLogin}:Props){
           <div className="study-os-v2__mission-head"><span><Target/> DAILY MISSION</span>{canChangeMission&&<button type="button" className="study-os-v2__mission-change" aria-expanded={missionEditing} onClick={()=>setMissionEditing(value=>!value)}>Thay đổi</button>}</div>
           {missionEditing&&canChangeMission?<label className="study-os-v2__mission-picker"><span>Trọng tâm học tập</span><select value={focus} onChange={event=>changeMissionFocus(event.target.value)} autoFocus>{missionOptions.map(subject=><option key={subject} value={subject}>{subject}</option>)}</select></label>:<strong>{focus}</strong>}
           <p>{dailyMinutes} phút tập trung · {journey.todayQuestions} câu đã luyện hôm nay</p>
+          {journey.preferences&&<label className="study-os-v2__exam-date"><span>Ngày thi</span><input type="date" value={examDate} min={dateKey} onChange={event=>changeExamDate(event.target.value)}/>{examDaysLeft!==null&&examDaysLeft>=0&&<small>{examDaysLeft===0?'Hôm nay thi':`Còn ${examDaysLeft} ngày`} · lịch ôn sẽ xếp trước ngày thi</small>}</label>}
           <button type="button" className="study-os-v2__mission-start" onClick={()=>execute(`Giúp tôi học ${focus} trong ${dailyMinutes} phút, ưu tiên nội dung quan trọng nhất`)}>Bắt đầu phiên học <ArrowRight/></button>
         </aside>
       </div>
