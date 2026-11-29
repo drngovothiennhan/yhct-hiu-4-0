@@ -67,7 +67,7 @@ export default function SelfRegistrationPortal(){
   if(!authResolved||hidden)return null;
   return <>
     {activationNotice&&<div className="member-activation-toast" role="status"><CheckCircle2/><span><b>Email đã được xác minh.</b><small>Bạn có thể đăng nhập bằng MSSV và mật khẩu đã tạo.</small></span><button onClick={()=>{setActivationNotice(false);const url=new URL(window.location.href);url.searchParams.delete('member_activation');window.history.replaceState(null,'',`${url.pathname}${url.search}${url.hash}`)}} aria-label="Đóng thông báo"><X/></button></div>}
-    <button className="member-register-launch" onClick={()=>{setOpen(true);setSuccess(false);setError('')}}><UserPlus/><span>Đăng ký thành viên</span></button>
+    <button className="member-register-launch" aria-label="Đăng ký thành viên" onClick={()=>{setOpen(true);setSuccess(false);setError('')}}><UserPlus/><span>Đăng ký thành viên</span></button>
     {open&&<div className="member-register-backdrop" onMouseDown={close}><section className="member-register-dialog" role="dialog" aria-modal="true" aria-labelledby="member-register-title" onMouseDown={event=>event.stopPropagation()}>
       <button className="member-register-close" type="button" onClick={close} disabled={busy} aria-label="Đóng"><X/></button>
       {!success?<>

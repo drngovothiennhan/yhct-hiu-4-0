@@ -117,7 +117,7 @@ export default function SpiritPetCard({memberId,onLogin,context,onOpenLearning}:
   const panelBelow=!!pos&&(window.innerHeight-pos.bottom-64)<380;
   const rootStyle=pos?{right:pos.right,bottom:pos.bottom,flexDirection:panelBelow?'column' as const:'column-reverse' as const}:undefined;
   const fallbackStyle=species&&iconFailed?{background:SPECIES_COLOR[species]}:undefined;
-  return <section className="study-os-v2__spirit-pet" aria-label="Linh thú" style={rootStyle}>
+  return <section className="study-os-v2__spirit-pet" data-pet-status={state.status} aria-label="Linh thú" style={rootStyle}>
     <button type="button" className="study-os-v2__spirit-pet-launcher" aria-expanded={open} aria-label={label} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd}
       onClick={()=>{if(suppressClick.current){suppressClick.current=false;return}setIconFailed(false);setOpen(v=>!v)}} style={fallbackStyle}>
       {species&&!iconFailed
