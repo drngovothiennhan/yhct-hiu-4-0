@@ -72,6 +72,8 @@ jobs:
         run: node scripts/learning-cloud-sync-check.mjs
       - name: Per-card review merge regression
         run: node scripts/review-merge-check.mjs
+      - name: Server per-card review state contract
+        run: node scripts/server-review-cards-check.mjs
       - name: Exam-date review scheduling regression
         run: node scripts/exam-date-review-check.mjs
       - name: Mobile floating-button layout contract

@@ -4,6 +4,7 @@ import type {Member} from '../../types';
 import {readStudentJourney,subscribeStudentJourney,type StudentJourney} from '../../services/studentJourneyService';
 import {fetchHiuYQuanProfileProgress,type HiuYQuanProfileProgress} from '../../services/profileAchievementService';
 import {GAMES_ENABLED} from '../../config/features';
+import {fetchServerLearningProgress,type ServerLearningProgress} from '../../services/serverReviewCardsService';
 import './profile-achievements.css';
 
 type Props={member:Member};
@@ -15,8 +16,11 @@ export default function ProfileAchievements({member}:Props){
   const [game,setGame]=useState<HiuYQuanProfileProgress|null>(null);
   const [gameBusy,setGameBusy]=useState(true);
   const [gameUnavailable,setGameUnavailable]=useState(false);
+  // Chuỗi ngày và điểm do máy chủ tính; null khi máy chủ chưa có RPC hoặc lỗi (giữ số trên thiết bị).
+  const [server,setServer]=useState<ServerLearningProgress|null>(null);
 
   useEffect(()=>{const next=readStudentJourney(member.id);setJourney(next);return subscribeStudentJourney(member.id,setJourney)},[member.id]);
+  useEffect(()=>{let live=true;setServer(null);void fetchServerLearningProgress().then(next=>{if(live)setServer(next)});return()=>{live=false}},[member.id]);
   const syncGame=async()=>{setGameBusy(true);setGameUnavailable(false);try{setGame(await fetchHiuYQuanProfileProgress())}catch{setGame(null);setGameUnavailable(true)}finally{setGameBusy(false)}};
   useEffect(()=>{if(GAMES_ENABLED)void syncGame()},[member.id]);
 
@@ -27,10 +31,10 @@ export default function ProfileAchievements({member}:Props){
     <header className="profile-achievements-head"><div><span><Sparkles/></span><div><h3>Thành tích học tập</h3><p>{GAMES_ENABLED?'Tiến độ học trên thiết bị này và danh hiệu HIU Y Quán được xác nhận từ máy chủ.':'Tiến độ học trên thiết bị này.'}</p></div></div>{GAMES_ENABLED&&<button type="button" onClick={()=>void syncGame()} disabled={gameBusy}><RefreshCw/>Đồng bộ game</button>}</header>
 
     <section className="profile-learning-progress" aria-label="Tiến độ học trên thiết bị này">
-      <div className="profile-achievements-label"><BookOpenCheck/><span><b>Tiến độ học</b><small>Lưu trên thiết bị này</small></span></div>
+      <div className="profile-achievements-label"><BookOpenCheck/><span><b>Tiến độ học</b><small>{server?'Chuỗi ngày và điểm do máy chủ tính; số khác lưu trên thiết bị này':'Lưu trên thiết bị này'}</small></span></div>
       <div className="profile-achievement-grid">
-        <article><Flame/><span><b>{journey.streak}</b><small>ngày học liên tiếp</small></span></article>
-        <article><Trophy/><span><b>{journey.xp}</b><small>XP học tập</small></span></article>
+        <article><Flame/><span><b>{server?server.streakDays:journey.streak}</b><small>{server?'ngày học liên tiếp · máy chủ':'ngày học liên tiếp'}</small></span></article>
+        <article><Trophy/><span><b>{server?server.verifiedPoints:journey.xp}</b><small>{server?'điểm xác thực · máy chủ':'XP học tập'}</small></span></article>
         <article><GraduationCap/><span><b>{journey.examAttempts}</b><small>lượt luyện/thi</small></span></article>
         <article><Award/><span><b>{score}</b><small>điểm lần gần nhất</small></span></article>
         <article><Brain/><span><b>{journey.aiUses}</b><small>lượt dùng trợ lý</small></span></article>
