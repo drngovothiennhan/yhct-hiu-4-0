@@ -1,9 +1,10 @@
 import {SUPABASE_PUBLISHABLE_KEY,SUPABASE_URL,supabase} from './authService';
-import {readReviewCards,replaceReviewCards} from './adaptiveReview';
+import {latestReviewAt,mergeReviewCards,readReviewCards,replaceReviewCards} from './adaptiveReview';
 import {hasMeaningfulStudentJourney,readStudentJourney,restoreStudentJourney} from './studentJourneyService';
 
 const DAILY_HISTORY_PREFIX='yhct-study-os-daily-v1:';
 const LAST_SYNC_PREFIX='yhct-learning-cloud-last-sync-v1:';
+const MERGED_AT_PREFIX='yhct-learning-cloud-merged-at-v1:';
 const SYNC_DEBOUNCE_MS=4500;
 const MIN_RESYNC_MS=25000;
 
@@ -37,6 +38,18 @@ function readLastSync(memberId:string){
 }
 function writeLastSync(memberId:string,value:number){
   try{localStorage.setItem(LAST_SYNC_PREFIX+memberId,String(value))}catch{}
+}
+function readMergedAt(memberId:string){
+  try{return Number(localStorage.getItem(MERGED_AT_PREFIX+memberId)||0)||0}catch{return 0}
+}
+function writeMergedAt(memberId:string,value:number){
+  try{localStorage.setItem(MERGED_AT_PREFIX+memberId,String(value))}catch{}
+}
+// Mốc gửi lên máy chủ: mới nhất trong journey, lần ôn thẻ gần nhất và lần gộp gần nhất.
+// Nhờ vậy bản đã gộp từ hai máy không bị máy chủ coi là cũ (staleIgnored).
+function clientUpdatedAtFor(memberId:string){
+  const t=Math.max(validTime(readStudentJourney(memberId).updatedAt),latestReviewAt(readReviewCards(memberId)),readMergedAt(memberId));
+  return new Date(t||Date.now()).toISOString();
 }
 function validTime(value:unknown){
   const t=Date.parse(String(value||''));
@@ -79,10 +92,16 @@ export async function restoreLearningCloud(memberId:string):Promise<boolean>{
       if(!response.ok){console.warn('learning cloud restore rejected',response.status,body.error||'');return false}
       const remote=body.snapshot;
       if(!body.hasSync||!remote||remote.schemaVersion!==1)return true;
+      // Thẻ ôn luôn gộp theo từng thẻ, kể cả khi journey trên máy này mới hơn.
+      const localCards=readReviewCards(memberId);
+      const merged=mergeReviewCards(localCards,remote.reviewCards);
+      const remoteIds=new Set(Array.isArray(remote.reviewCards)?(remote.reviewCards as {id?:unknown}[]).map(card=>String(card?.id)):[]);
+      const localOnly=localCards.some(card=>!remoteIds.has(card.id));
+      if(JSON.stringify(merged)!==JSON.stringify(localCards))replaceReviewCards(memberId,merged);
+      if(localOnly)writeMergedAt(memberId,Date.now());
       if(!shouldRestoreRemote(memberId,remote))return true;
       const restored=restoreStudentJourney(memberId,remote.journey);
       if(!restored)return false;
-      replaceReviewCards(memberId,remote.reviewCards);
       writeDailyHistory(memberId,remote.dailyHistory);
       writeLastSync(memberId,Date.now());
       window.dispatchEvent(new CustomEvent('yhct:learning-cloud-restored',{detail:{memberId,restoredAt:new Date().toISOString(),checksum:body.snapshotMeta?.checksum||null}}));
@@ -113,7 +132,7 @@ export async function syncLearningCloud(memberId:string,force=false):Promise<boo
         },
         body:JSON.stringify({
           snapshot:buildSnapshot(memberId),
-          clientUpdatedAt:readStudentJourney(memberId).updatedAt,
+          clientUpdatedAt:clientUpdatedAtFor(memberId),
           sourceVersion:'study-os-web-v2-cross-device'
         }),
         cache:'no-store'
