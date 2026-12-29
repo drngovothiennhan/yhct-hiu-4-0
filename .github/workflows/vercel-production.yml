@@ -310,61 +310,21 @@ jobs:
           echo "::error title=Candidate health failed::Isolated Golden gate alias did not become healthy; last HTTP ${last_status}."
           exit 87
 
-      - name: Create temporary Vercel automation bypass for Golden requests
+      - name: Verify the authenticated test alias resolves to the exact staged candidate
         shell: bash
         env:
-          CANDIDATE_URL: ${{ steps.stage.outputs.candidate_url }}
+          DEPLOYMENT_ID: ${{ steps.stage.outputs.deployment_id }}
         run: |
           set -euo pipefail
-          secret="$(node -e "process.stdout.write(require('node:crypto').randomBytes(16).toString('hex'))")"
-          echo "::add-mask::${secret}"
-          request_file="$(mktemp)"
-          response_file="$(mktemp)"
-          cleanup(){ rm -f "$request_file" "$response_file" /tmp/yhct-automation-health.json; }
-          trap cleanup EXIT
-          node - "$request_file" "$secret" <<'NODE'
-          const fs=require('node:fs');
-          const [output,secret]=process.argv.slice(2);
-          fs.writeFileSync(output,JSON.stringify({generate:{secret,note:'HIU Golden Medical CI'}}));
-          NODE
-          status="$(curl --silent --show-error --output "$response_file" --write-out '%{http_code}' \
-            --request PATCH \
-            --header "Authorization: Bearer ${VERCEL_TOKEN}" \
-            --header 'Content-Type: application/json' \
-            --data-binary "@${request_file}" \
-            "https://api.vercel.com/v1/projects/${VERCEL_PROJECT_ID}/protection-bypass?teamId=${VERCEL_ORG_ID}")"
-          if [ "$status" != "200" ]; then
-            detail="$(cat "$response_file" | head -c 600)"
-            echo "::error title=Golden automation bypass creation failed::HTTP ${status}: ${detail}"
-            exit 87
-          fi
-          echo "VERCEL_AUTOMATION_BYPASS_SECRET=${secret}" >> "$GITHUB_ENV"
-          automation_cookie_jar="/tmp/yhct-vercel-automation.cookies"
-          rm -f "$automation_cookie_jar"
-          echo "AI_GOLDEN_AUTOMATION_COOKIE_JAR=${automation_cookie_jar}" >> "$GITHUB_ENV"
-          health_status="000"
-          for attempt in $(seq 1 20); do
-            health_status="$(curl --location --max-redirs 8 --silent --show-error --output /tmp/yhct-automation-health.json --write-out '%{http_code}' \
-              --cookie "$automation_cookie_jar" --cookie-jar "$automation_cookie_jar" \
-              --header "x-vercel-protection-bypass: ${secret}" \
-              --header 'x-vercel-set-bypass-cookie: true' \
-              "${CANDIDATE_URL}/api/health" || true)"
-            if [ "$health_status" = "200" ] && node -e "const fs=require('node:fs');const body=JSON.parse(fs.readFileSync('/tmp/yhct-automation-health.json','utf8'));if(body?.ok!==true)process.exit(1)"; then
-              echo "Temporary automation bypass created and verified against the exact staged candidate."
-              exit 0
-            fi
-            echo "Automation bypass redirect/bootstrap not ready (attempt ${attempt}, final HTTP ${health_status})."
-            sleep 2
-          done
-          echo "::error title=Golden automation bypass verification failed::Candidate health did not become available through redirect-aware bypass; last HTTP ${health_status}."
-          exit 87
+          test -s "$AI_GOLDEN_COOKIE_JAR"
+          resolved="$(curl -fsS --header "Authorization: Bearer ${VERCEL_TOKEN}" "https://api.vercel.com/v13/deployments/${VERCEL_GATE_ALIAS}?teamId=${VERCEL_ORG_ID}" | jq -er '.id')"
+          test "$resolved" = "$DEPLOYMENT_ID"
 
       - name: Live Golden Medical Eval release gate
         shell: bash
         env:
-          AI_GOLDEN_TARGET: ${{ steps.stage.outputs.candidate_url }}
+          AI_GOLDEN_TARGET: ${{ steps.gate_alias.outputs.gate_url }}
           AI_GOLDEN_REPORT: ai-golden-medical-report.json
-          AI_GOLDEN_COOKIE_JAR: ""
         run: |
           set -euo pipefail
           node scripts/ai-golden-medical-eval.mjs --runtime
@@ -378,44 +338,12 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
-      - name: Renew short-lived credentials before revoke temporary step
+      - name: Renew short-lived credentials before promotion
         if: always() && steps.gate_alias.outputs.alias_uid != ''
         shell: bash
         run: |
           set -euo pipefail
           source "$RUNNER_TEMP/vercel-session.sh"
-
-      - name: Revoke temporary Vercel automation bypass
-        if: always()
-        shell: bash
-        run: |
-          set -euo pipefail
-          secret="${VERCEL_AUTOMATION_BYPASS_SECRET:-}"
-          if [ -z "$secret" ]; then
-            echo "No temporary automation bypass was created; nothing to revoke."
-            exit 0
-          fi
-          request_file="$(mktemp)"
-          response_file="$(mktemp)"
-          trap 'rm -f "$request_file" "$response_file"' EXIT
-          node - "$request_file" "$secret" <<'NODE'
-          const fs=require('node:fs');
-          const [output,secret]=process.argv.slice(2);
-          fs.writeFileSync(output,JSON.stringify({revoke:{secret,regenerate:false}}));
-          NODE
-          status="$(curl --silent --show-error --output "$response_file" --write-out '%{http_code}' \
-            --request PATCH \
-            --header "Authorization: Bearer ${VERCEL_TOKEN}" \
-            --header 'Content-Type: application/json' \
-            --data-binary "@${request_file}" \
-            "https://api.vercel.com/v1/projects/${VERCEL_PROJECT_ID}/protection-bypass?teamId=${VERCEL_ORG_ID}")"
-          if [ "$status" != "200" ]; then
-            detail="$(cat "$response_file" | head -c 600)"
-            echo "::error title=Golden automation bypass cleanup failed::HTTP ${status}: ${detail}"
-            exit 90
-          fi
-          rm -f "${AI_GOLDEN_AUTOMATION_COOKIE_JAR:-/tmp/yhct-vercel-automation.cookies}"
-          echo "Temporary automation bypass revoked and automation cookie removed."
 
       - name: Promote only the Golden-passed staged deployment
         id: promote
