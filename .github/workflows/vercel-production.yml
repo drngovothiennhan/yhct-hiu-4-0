@@ -63,7 +63,7 @@ jobs:
       VERCEL_PROJECT_ID: prj_7DWP3LX30CFALUD1KoNeOR8NlpsQ
       VERCEL_PROJECT_NAME: yhct-hiu-final4-stage
       VERCEL_PRODUCTION_ALIAS: yhct-hiu-final4-stage.vercel.app
-      VERCEL_GATE_ALIAS: yhct-hiu-final4-stage-golden.vercel.app
+      VERCEL_GATE_ALIAS: yhct-hiu-final4-golden-${{ github.run_id }}-${{ github.run_attempt }}.vercel.app
       GIT_REPO_OWNER: drngovothiennhan
       GIT_REPO_NAME: yhct-hiu-4-0
       CI_PASSED_SHA: ${{ github.event.workflow_run.head_sha }}
