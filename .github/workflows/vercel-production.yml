@@ -42,11 +42,17 @@ jobs:
           fi
 
   deploy:
+    permissions:
+      contents: read
+      id-token: write
     needs: protection
+    # Only the current main revision may exchange a production token.
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.head_sha == github.sha &&
       needs.protection.result == 'success' &&
       needs.protection.outputs.locked != 'true'
     runs-on: ubuntu-latest
@@ -58,11 +64,30 @@ jobs:
       VERCEL_PROJECT_NAME: yhct-hiu-final4-stage
       VERCEL_PRODUCTION_ALIAS: yhct-hiu-final4-stage.vercel.app
       VERCEL_GATE_ALIAS: yhct-hiu-final4-stage-golden.vercel.app
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       GIT_REPO_OWNER: drngovothiennhan
       GIT_REPO_NAME: yhct-hiu-4-0
       CI_PASSED_SHA: ${{ github.event.workflow_run.head_sha }}
     steps:
+      - name: Authenticate this production job with GitHub OIDC
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          cat > "$RUNNER_TEMP/vercel-session.sh" <<'SESSION'
+          oidc="$(curl -fsSG --max-time 25 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL" --data-urlencode "audience=https://github.com/drngovothiennhan" | jq -er '.value | strings | select(length>0)')"
+          echo "::add-mask::$oidc"
+          token="$(curl -fsS --max-time 25 https://api.vercel.com/login/oauth/token \
+            --data 'grant_type=urn:ietf:params:oauth:grant-type:token-exchange' \
+            --data 'client_id=cl_HYyOPBNtFMfHhaUn9L4QPfTZz6TP47bp' \
+            --data 'subject_token_type=urn:ietf:params:oauth:token-type:id_token' \
+            --data 'requested_token_type=urn:ietf:params:oauth:token-type:access_token' \
+            --data-urlencode "team_id_or_slug=$VERCEL_ORG_ID" \
+            --data-urlencode "subject_token=$oidc" | jq -er '.access_token | strings | select(length>0)')"
+          echo "::add-mask::$token"
+          echo "VERCEL_TOKEN=$token" >> "$GITHUB_ENV"
+          SESSION
+          source "$RUNNER_TEMP/vercel-session.sh"
+
       - name: Require release credentials and exact CI commit
         shell: bash
         run: |
@@ -197,6 +222,12 @@ jobs:
           done
           echo "::error title=Staged Vercel timeout::Candidate did not become READY within 10 minutes."
           exit 85
+
+      - name: Renew short-lived credentials before bind isolated step
+        shell: bash
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/vercel-session.sh"
 
       - name: Bind isolated Golden gate alias
         id: gate_alias
@@ -347,6 +378,13 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
+      - name: Renew short-lived credentials before revoke temporary step
+        if: always() && steps.gate_alias.outputs.alias_uid != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/vercel-session.sh"
+
       - name: Revoke temporary Vercel automation bypass
         if: always()
         shell: bash
@@ -453,6 +491,13 @@ jobs:
           path: browser-artifacts/
           if-no-files-found: warn
           retention-days: 7
+
+      - name: Renew short-lived credentials before remove isolated step
+        if: always() && steps.gate_alias.outputs.alias_uid != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/vercel-session.sh"
 
       - name: Remove isolated Golden gate alias
         if: always() && steps.gate_alias.outputs.alias_uid != ''
