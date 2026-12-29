@@ -63,7 +63,7 @@ jobs:
       VERCEL_PROJECT_ID: prj_7DWP3LX30CFALUD1KoNeOR8NlpsQ
       VERCEL_PROJECT_NAME: yhct-hiu-final4-stage
       VERCEL_PRODUCTION_ALIAS: yhct-hiu-final4-stage.vercel.app
-      VERCEL_GATE_ALIAS: yhct-hiu-final4-golden-${{ github.run_id }}-${{ github.run_attempt }}.vercel.app
+      VERCEL_GATE_ALIAS: yhct-hiu-final4-stage-golden-${{ github.run_id }}-${{ github.run_attempt }}.vercel.app
       GIT_REPO_OWNER: drngovothiennhan
       GIT_REPO_NAME: yhct-hiu-4-0
       CI_PASSED_SHA: ${{ github.event.workflow_run.head_sha }}
@@ -167,7 +167,7 @@ jobs:
             project:process.env.VERCEL_PROJECT_ID,
             target:'production',
             autoAssignCustomDomains:false,
-            env:{AI_GOLDEN_EPHEMERAL_KEY:process.env.AI_GOLDEN_EPHEMERAL_KEY},
+            env:{AI_GOLDEN_RUN_ID:process.env.GITHUB_RUN_ID+'-'+process.env.GITHUB_RUN_ATTEMPT,AI_GOLDEN_EPHEMERAL_KEY:process.env.AI_GOLDEN_EPHEMERAL_KEY},
             gitSource:{type:'github',repoId:1359334031,ref:sha},
             gitMetadata:{remoteUrl:`https://github.com/${owner}/${repo}`,commitRef:'main',commitSha:sha,ci:true,ciType:'github-actions',ciGitProviderUsername:owner,ciGitRepoVisibility:'public'}
           }));

@@ -21,7 +21,11 @@ const secureEqual=(provided,expected)=>{
 function goldenEvalAccess(req){
   const expected=String(process.env.AI_GOLDEN_EPHEMERAL_KEY||''),provided=String(req.headers?.['x-yhct-golden-eval']||'');
   const deploymentHost=String(process.env.VERCEL_URL||'').trim().toLowerCase(),productionHost=String(process.env.VERCEL_PROJECT_PRODUCTION_URL||'').trim().toLowerCase();
-  const goldenHost=productionHost.endsWith('.vercel.app')?productionHost.replace(/\.vercel\.app$/,'-golden.vercel.app'):'';
+  const run=process.env.AI_GOLDEN_RUN_ID;
+  const canonicalHost=productionHost.endsWith('.vercel.app')?productionHost.replace(/\.vercel\.app$/,'-golden.vercel.app'):'';
+  const goldenHost=run===undefined?canonicalHost:
+    canonicalHost&&/^[1-9][0-9]{0,18}-[1-9][0-9]{0,5}$/.test(run)
+      ?canonicalHost.replace('.vercel.app','-'+run+'.vercel.app'):'';
   const host=requestHost(req),allowedHost=Boolean(host&&(host===deploymentHost||(goldenHost&&host===goldenHost)));
   if(requestPath(req)!=='/api/ai/assistant'||expected.length<32||provided.length!==expected.length||!allowedHost||!secureEqual(provided,expected))return null;
   return{approved:true,role:'member',memberId:'golden-medical-eval',positionTitle:'AI Golden Medical Eval'};

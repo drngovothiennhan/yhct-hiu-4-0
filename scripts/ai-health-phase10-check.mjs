@@ -73,6 +73,16 @@ try{
   if(wrongHost.ok||wrongHost.status!==401)failures.push('Golden Medical auth must reject non-canonical hosts');
   const wrongRoute=await memberAccess(request(goldenHost,goldenKey,'/api/ai/diagnostics'),'member');
   if(wrongRoute.ok||wrongRoute.status!==401)failures.push('Golden Medical auth must be limited to /api/ai/assistant');
+  process.env.AI_GOLDEN_RUN_ID='123-2';
+  try {
+    const current='yhct-hiu-final4-stage-golden-123-2.vercel.app';
+    if(!(await memberAccess(request(current),'member')).ok)failures.push('Current run alias rejected');
+    for(const h of [productionHost,goldenHost,current.replace('123-2','123-1'),current+'.example.org']){
+      if((await memberAccess(request(h),'member')).ok)failures.push('Unrelated alias accepted');
+    }
+    process.env.AI_GOLDEN_RUN_ID='invalid';
+    if((await memberAccess(request(goldenHost),'member')).ok)failures.push('Invalid run accepted');
+  } finally {delete process.env.AI_GOLDEN_RUN_ID;}
   delete process.env.AI_GOLDEN_EPHEMERAL_KEY;
   const noServerKey=await memberAccess(request(goldenHost),'member');
   if(noServerKey.ok||noServerKey.status!==401)failures.push('Golden Medical auth must fail closed when the server key is absent');
