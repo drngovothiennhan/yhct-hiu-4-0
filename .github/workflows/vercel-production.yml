@@ -168,7 +168,7 @@ jobs:
             target:'production',
             autoAssignCustomDomains:false,
             env:{AI_GOLDEN_EPHEMERAL_KEY:process.env.AI_GOLDEN_EPHEMERAL_KEY},
-            gitSource:{type:'github',org:owner,repo,ref:sha},
+            gitSource:{type:'github',repoId:1359334031,ref:sha},
             gitMetadata:{remoteUrl:`https://github.com/${owner}/${repo}`,commitRef:'main',commitSha:sha,ci:true,ciType:'github-actions',ciGitProviderUsername:owner,ciGitRepoVisibility:'public'}
           }));
           NODE
