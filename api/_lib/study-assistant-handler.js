@@ -273,8 +273,8 @@ export async function handleStudyAssistant(req,res){
       try{return useWeb?await replyWeb(false):await replyText(false)}
       catch(primaryError){
         geminiFailure=failureClass(primaryError);
-        if(!controller.signal.aborted){
-          try{return useWeb?await replyText(true):await replyWeb(true)}
+        if(!useWeb&&!controller.signal.aborted){
+          try{return await replyWeb(true)}
           catch(secondaryError){geminiFailure=`${geminiFailure}+${failureClass(secondaryError)}`}
         }
       }
