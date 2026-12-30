@@ -1,0 +1,27 @@
+[Unit]
+Description=Study OS outbound topic relay for Gemma
+After=network-online.target
+[Service]
+DynamicUser=yes
+User=hiu-ops
+StateDirectory=hiu-ops
+WorkingDirectory=/var/lib/hiu-ops
+LoadCredential=relay.pem:/etc/hiu-study/relay.pem
+InaccessiblePaths=/var/lib/hiu-ops/publish.key
+ExecStart=/usr/bin/python3 -B /opt/hiu-ops/relay.py
+Restart=on-failure
+RestartSec=30
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+MemoryMax=96M
+CPUQuota=10%
+Nice=18
+TasksMax=8
+UMask=0077
+[Install]
+WantedBy=multi-user.target

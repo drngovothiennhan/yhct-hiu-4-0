@@ -152,8 +152,20 @@ jobs:
           echo "::add-mask::${key}"
           echo "AI_GOLDEN_EPHEMERAL_KEY=${key}" >> "$GITHUB_ENV"
 
+      - name: Verify Oracle failover with synthetic concurrent requests
+        if: vars.HIU_ORACLE_RELEASE_TEST == '1'
+        env:
+          HIU_ORACLE_SIGNING_KEY: ${{ secrets.HIU_ORACLE_SIGNING_KEY }}
+        run: |
+          for attempt in 1 2 3; do
+            node scripts/oracle-study-check.mjs --live-oracle && exit 0
+            sleep 35
+          done
+          exit 1
       - name: Create staged production deployment without domain promotion
         id: stage
+        env:
+          HIU_ORACLE_SIGNING_KEY: ${{ secrets.HIU_ORACLE_SIGNING_KEY }}
         shell: bash
         run: |
           set -euo pipefail
@@ -167,7 +179,7 @@ jobs:
             project:process.env.VERCEL_PROJECT_ID,
             target:'production',
             autoAssignCustomDomains:false,
-            env:{AI_GOLDEN_RUN_ID:process.env.GITHUB_RUN_ID+'-'+process.env.GITHUB_RUN_ATTEMPT,AI_GOLDEN_EPHEMERAL_KEY:process.env.AI_GOLDEN_EPHEMERAL_KEY},
+            env:{HIU_ORACLE_SIGNING_KEY:process.env.HIU_ORACLE_SIGNING_KEY,AI_GOLDEN_RUN_ID:process.env.GITHUB_RUN_ID+'-'+process.env.GITHUB_RUN_ATTEMPT,AI_GOLDEN_EPHEMERAL_KEY:process.env.AI_GOLDEN_EPHEMERAL_KEY},
             gitSource:{type:'github',repoId:1359334031,ref:sha},
             gitMetadata:{remoteUrl:`https://github.com/${owner}/${repo}`,commitRef:'main',commitSha:sha,ci:true,ciType:'github-actions',ciGitProviderUsername:owner,ciGitRepoVisibility:'public'}
           }));

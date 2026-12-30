@@ -40,6 +40,7 @@ jobs:
       - name: Phase 12 final release QA contract
         run: node scripts/phase12-final-qa-check.mjs
       - run: node scripts/study-web-failure-check.mjs
+      - run: node scripts/oracle-study-check.mjs
       - run: node scripts/acceptance-check.mjs
       - run: node scripts/platform-upgrade-check.mjs
       - run: node scripts/feed-ai-contract-check.mjs

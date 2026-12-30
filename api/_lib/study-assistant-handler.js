@@ -1,3 +1,4 @@
+import {gemmaPlan,liveGemma,publicTopic} from './gemma-study.js';
 import {cloudAiEnabled,cloudAiModel,memberAccess} from './member-access.js';
 import {createGeminiText,createGeminiJson,createGeminiWebSearch,geminiAiConfigured,geminiAiModel} from './gemini-provider.js';
 import {publicEvidencePacket,publicEvidenceSources,retrievePublicMedicalEvidence} from './public-medical-evidence.js';
@@ -258,7 +259,10 @@ export async function handleStudyAssistant(req,res){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),openAiReady?30000:STUDY_DEADLINE_MS),useWeb=needsStudyWebSearch(query);
   res.setHeader('X-AI-Web-Search',useWeb?'1':'0');
   const replyText=async(degraded=false)=>{
-    const output=await createGeminiText({systemInstruction:instructions,prompt,maxOutputTokens:1800,signal:controller.signal,mode:'default',study:true});
+    // Reserve a live inference slot only for supported public definitions.
+    const signal=process.env.HIU_ORACLE_SIGNING_KEY&&publicTopic(query)>=0
+      ?AbortSignal.any([controller.signal,AbortSignal.timeout(20000)]):controller.signal;
+    const output=await createGeminiText({systemInstruction:instructions,prompt,maxOutputTokens:1800,signal,mode:'default',study:true});
     const parsed=parseStudyResponse(output.text,variationMode),latencyMs=Date.now()-started;
     res.setHeader('Server-Timing',`study-ai;dur=${latencyMs}`);res.setHeader('X-AI-Provider','gemini');res.setHeader('X-AI-Model',output.model||geminiAiModel());res.setHeader('X-AI-Variation',String(variationMode));
     return res.status(200).json({answer:answerText(parsed.answer),sources:[],suggestions:parsed.suggestions,provider:'gemini',degraded,route:null,latencyMs});
@@ -269,12 +273,22 @@ export async function handleStudyAssistant(req,res){
     res.setHeader('Server-Timing',`study-ai;dur=${latencyMs}`);res.setHeader('X-AI-Provider','gemini-web');res.setHeader('X-AI-Model',output.model||geminiAiModel());res.setHeader('X-AI-Variation',String(variationMode));
     return res.status(200).json({answer:answerText(parsed.answer),sources:Array.isArray(output.citations)?output.citations.slice(0,6):[],suggestions:parsed.suggestions,provider:'gemini-web',degraded,route:null,latencyMs});
   };
+  const fallback=async()=>{
+    if(useWeb||Date.now()-started>39000)return null;
+    const answer=await gemmaPlan(query).catch(()=>null)||await liveGemma(query,started);
+    if(!answer)return null;
+    res.setHeader('X-AI-Provider','gemma-oracle');
+    res.setHeader('X-AI-Model','gemma4:e4b');
+    res.status(200).json({answer,sources:[],suggestions:[],provider:'gemma-oracle',degraded:true,route:null,latencyMs:Date.now()-started});
+    return true;
+  };
   let geminiFailure='';
   try{
     if(geminiReady){
       try{return useWeb?await replyWeb(false):await replyText(false)}
       catch(primaryError){
         geminiFailure=failureClass(primaryError);
+        if(await fallback())return;
         if(!useWeb&&!controller.signal.aborted){
           try{return await replyWeb(true)}
           catch(secondaryError){geminiFailure=`${geminiFailure}+${failureClass(secondaryError)}`}
