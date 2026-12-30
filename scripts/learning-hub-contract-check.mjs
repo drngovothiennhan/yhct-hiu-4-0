@@ -30,3 +30,5 @@ assert.ok(contract.includes("ai:{id:'ai',title:'Trợ lý A.I',path:'/ai'"));
 assert.ok(contract.includes("exam:{id:'exam',title:'Luyện thi ĐGNL',path:'/exam'"));
 assert.ok(!contract.includes("path:'/learning'"));
 console.log('Learning Hub structural contract passed: source-first quiz hierarchy, deep-link handoff and single-mount workflows are preserved.');
+assert.ok(hub.includes('supabase.auth.onAuthStateChange')&&hub.includes("key={sessionUser??'guest'}"),'reload account workflows after sign in or sign out');
+assert.ok(hub.includes('<AdaptiveReview identity={identity}')&&fs.readFileSync('src/App.tsx','utf8').includes('<ExamCenter identity={member?.id??null}'),'review progress stays keyed by member ID');

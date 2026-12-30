@@ -19,7 +19,36 @@ export default function DailyDrivePractice({onChooseGemini,onChooseAll}:DailyDri
   const progress=total?Math.round(answeredCount/total*100):0;
   const currentFeedback=current?feedback[current.id]:undefined,guest=config?.authenticated===false;
   const openToday=async(count=selectedCount,subject=selectedSubject,reset=Boolean(session))=>{setBusy(true);setMsg('');try{const next=await getTodayDailyPractice(count,subject,reset);if(!next.ready){setMsg(subject?'Thư mục đã chọn chưa có câu hỏi đã xác minh. Hãy chọn thư mục khác.':'Ngân hàng chưa có câu hỏi đã xác minh. Vui lòng quay lại sau khi admin cập nhật.');return}setSession(next);setIdx(0);setFeedback({});setSelectedSubject(next.subject||'');const actual=next.questionCount||count;if(actual===5||actual===10||actual===20)setSelectedCount(actual);if(reset)setMsg('Đã tạo lại bộ ôn theo lựa chọn mới.')}catch(e){setMsg((e as Error).message)}finally{answerLock.current=false;setBusy(false)}};
-  useEffect(()=>{let alive=true;void Promise.all([getDailyPracticeConfig(),getPracticeQuizConfig()]).then(async([next,bank])=>{if(!alive)return;setConfig(next);setSubjects(bank.subjects||[]);if(next.authenticated&&next.hasTodaySession){const s=await getTodayDailyPractice(next.defaultCount||10,'',false);if(alive&&s.ready){setSession(s);setSelectedSubject(s.subject||'');const locked=s.questionCount||10;if(locked===5||locked===10||locked===20)setSelectedCount(locked)}}}).catch(e=>{if(alive)setMsg((e as Error).message)});return()=>{alive=false}},[]);
+  const [bankStatus,setBankStatus]=useState<'loading'|'guest'|'ready'|'error'>('loading');
+  const [retry,setRetry]=useState(0);
+  useEffect(()=>{
+    let alive=true;
+    setBankStatus('loading');
+    void getPracticeQuizConfig().then(bank=>{
+      if(!alive)return;
+      setSubjects(bank.subjects);
+      setBankStatus(bank.authenticated?'ready':'guest');
+    }).catch(()=>{if(alive)setBankStatus('error')});
+    return ()=>{alive=false};
+  },[retry]);
+  useEffect(()=>{
+    let alive=true;
+    void getDailyPracticeConfig().then(async next=>{
+      if(!alive)return;
+      if(!next.authenticated||!next.hasTodaySession){setConfig(next);return;}
+      const s=await getTodayDailyPractice(next.defaultCount||10,'',false);
+      if(!alive)return;
+      setConfig(next);
+      if(!s.ready)return;
+      setSession(s);
+      setSelectedSubject(s.subject||'');
+      const locked=s.questionCount||10;
+      if(locked===5||locked===10||locked===20)setSelectedCount(locked);
+      const remaining=s.questions.findIndex(q=>s.answers?.[q.id]===undefined);
+      setIdx(Math.max(0,remaining));
+    }).catch(e=>{if(alive)setMsg((e as Error).message)});
+    return ()=>{alive=false};
+  },[]);
   useEffect(()=>{if(!session?.sessionId||!current||selected===undefined||feedback[current.id]||busy)return;let alive=true;void answerDailyPractice(session.sessionId,current.id,selected).then(r=>{if(alive)setFeedback(x=>({...x,[current.id]:r}))}).catch(()=>{});return()=>{alive=false}},[session?.sessionId,current?.id,selected]);
 
   const choose=async(optionIndex:number)=>{if(!session?.sessionId||!current||selected!==undefined||busy||answerLock.current)return;answerLock.current=true;setBusy(true);setMsg('');try{const r=await answerDailyPractice(session.sessionId,current.id,optionIndex);if(!r.accepted)throw new Error('Chưa ghi nhận đáp án. Hãy thử lại.');recordReview(member?.id||null,{...current,id:'practice:'+current.id,subject:current.subject},current.options[r.correctIndex]+' — '+r.explanation,'Ngân hàng HIU đã duyệt',r.correct,session.sessionId+':'+current.id);const nextAnswers={...answers,[current.id]:r.selectedIndex};setFeedback(x=>({...x,[current.id]:r}));setSession(s=>s?{...s,answers:nextAnswers,status:Object.keys(nextAnswers).length>=(s.questionCount||s.questions.length)?'completed':s.status}:s)}catch(e){setMsg((e as Error).message)}finally{answerLock.current=false;setBusy(false)}};
@@ -32,7 +61,9 @@ export default function DailyDrivePractice({onChooseGemini,onChooseAll}:DailyDri
       <button type="button" className="ai" aria-pressed="false" disabled={busy} onClick={chooseGemini}><Bot/><span><b>Đề Gemini <em>A.I</em></b><small>A.I soạn theo chủ đề</small></span></button>
     </div>
     <div className="daily-drive__setup" aria-label="Chọn thư mục và số câu">
-      <SubjectPicker label="Thư mục HIU" allLabel="Tất cả thư mục HIU" subjects={subjects} value={selectedSubject} disabled={busy||guest} onChange={setSelectedSubject}/>
+      {bankStatus==='error'?<button type="button" onClick={()=>setRetry(n=>n+1)}>Thử tải lại danh sách môn</button>:
+      bankStatus!=='ready'?<p role="status">{bankStatus==='loading'?'Đang tải môn học…':'Đăng nhập bằng tài khoản được duyệt để xem danh sách môn.'}</p>:
+      <SubjectPicker label="Thư mục HIU" allLabel="Tất cả thư mục HIU" subjects={subjects} value={selectedSubject} disabled={busy||guest} onChange={setSelectedSubject}/>}
       <div><span>Số câu</span><div className="daily-drive__count-picker" role="group" aria-label="Số câu ôn tập nhanh">{DAILY_COUNTS.map(count=><button key={count} type="button" className={selectedCount===count?'active':''} disabled={busy||!config?.ready} onClick={()=>setSelectedCount(count)}><b>{count}</b><small>câu</small></button>)}<button type="button" disabled={busy||!config?.ready} onClick={()=>onChooseAll?.(selectedSubject)}><b>Toàn bộ</b><small>luyện theo đợt</small></button></div></div>
       <button className="daily-drive__apply" disabled={busy||!config?.ready} onClick={()=>void openToday(selectedCount,selectedSubject,Boolean(session))}><BookOpenCheck/>{guest?'Cần đăng nhập':session?'Đổi bộ':`Học ${selectedCount} câu`}</button>
       {session&&<small>Đổi thư mục hoặc số câu rồi nhấn “Đổi bộ”; tiến độ của bộ hiện tại sẽ được tạo lại.</small>}

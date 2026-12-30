@@ -99,7 +99,7 @@ export default function App(){
     {tab==='notifications'&&member&&<NotificationsCenter member={member} unreadCount={notificationUnread} onUnreadRefresh={refreshNotificationUnread}/>} 
     {tab==='schedule'&&<ScheduleCenter member={member}/>} 
     {tab==='drl'&&<DrlCenter member={member}/>} 
-    {tab==='exam'&&<ExamCenter/>}
+    {tab==='exam'&&<ExamCenter identity={member?.id??null}/>}
     {tab==='admin'&&canAdmin&&<AdminControlCenter currentMember={member} onUpdate={m=>{if(member?.id===m.id)setMember(m)}}/>}
     {tab==='admin'&&learningOnly&&<LearningContentManagerPanel/>}
     {tab==='acc'&&canAcc&&<><AdminThemeControl theme={theme} onChange={changeTheme}/><AdminOpsAssistant/><SystemAdminCenter/></>}

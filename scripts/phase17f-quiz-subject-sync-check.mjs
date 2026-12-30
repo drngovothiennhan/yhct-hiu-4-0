@@ -59,3 +59,9 @@ assert.match(syncRevision,/'syncMessage'/,'production sync-state RPC must expose
 assert.match(legacyRegistry,/practice_subject_folders_v1/,'legacy registry remains migration-compatible but non-canonical');
 
 console.log('Phase 19.2 quiz bank contract PASS: recursive manual intake, Google Docs export, common-red normalization, verified-layout selection, registry sync, immediate member availability.');
+
+const {mergePracticeFolders}=await import('../api/_lib/trusted-quiz-ingest.js');
+assert.deepEqual(mergePracticeFolders(['A','B'],['B','C']),['A','B','C']);
+assert.deepEqual(mergePracticeFolders(['A','B'],['B']),['A','B']);
+assert.throws(()=>mergePracticeFolders(['A'],[]));
+assert.throws(()=>mergePracticeFolders(undefined,['A']));

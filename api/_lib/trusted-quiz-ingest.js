@@ -40,8 +40,8 @@ const isConvertibleDocument=file=>isDocx(file)||isGoogleDoc(file);
 async function listChildren(parent,pageSize=1000){
   const files=[];let pageToken='';
   do{
-    const url=new URL('https://www.googleapis.com/drive/v3/files');url.searchParams.set('q',`'${parent}' in parents and trashed=false`);url.searchParams.set('fields','nextPageToken,files(id,name,mimeType,createdTime,modifiedTime,size,parents)');url.searchParams.set('pageSize',String(Math.max(1,Math.min(1000,pageSize))));url.searchParams.set('orderBy','createdTime desc');url.searchParams.set('supportsAllDrives','true');url.searchParams.set('includeItemsFromAllDrives','true');if(pageToken)url.searchParams.set('pageToken',pageToken);
-    const response=await driveFetch(url,{headers:{accept:'application/json'}});if(!response.ok)throw new Error(`Google Drive list ${response.status}`);const payload=await response.json();if(Array.isArray(payload?.files))files.push(...payload.files);pageToken=String(payload?.nextPageToken||'');
+    const url=new URL('https://www.googleapis.com/drive/v3/files');url.searchParams.set('q',`'${parent}' in parents and trashed=false`);url.searchParams.set('fields','incompleteSearch,nextPageToken,files(id,name,mimeType,createdTime,modifiedTime,size,parents)');url.searchParams.set('pageSize',String(Math.max(1,Math.min(1000,pageSize))));url.searchParams.set('orderBy','createdTime desc');url.searchParams.set('supportsAllDrives','true');url.searchParams.set('includeItemsFromAllDrives','true');if(pageToken)url.searchParams.set('pageToken',pageToken);
+    const response=await driveFetch(url,{headers:{accept:'application/json'}});if(!response.ok)throw new Error(`Google Drive list ${response.status}`);const payload=await response.json();if(payload?.incompleteSearch||!Array.isArray(payload?.files))throw new Error('Danh sách Drive chưa đầy đủ. Đã giữ nguyên ngân hàng.');files.push(...payload.files);pageToken=String(payload?.nextPageToken||'');
   }while(pageToken);
   return files;
 }
@@ -94,6 +94,14 @@ function needsProcessing(file,state){
   return false;
 }
 
+export function mergePracticeFolders(active,incoming){
+  if(!Array.isArray(active)||!Array.isArray(incoming)||!incoming.length||
+    [...active,...incoming].some(name=>typeof name!=='string'||!name.trim())){
+    throw new Error('Chưa xác minh được thư mục. Đã giữ nguyên ngân hàng.');
+  }
+  return [...new Set([...active,...incoming])];
+}
+
 export async function handleTrustedQuizIngest(req,res){
   const access=await learningContentAccess(req);if(!access.ok)return res.status(access.status).json({error:access.error});
   const action=String(req.body?.action||'');
@@ -101,7 +109,13 @@ export async function handleTrustedQuizIngest(req,res){
     if(action!=='trusted-quiz-sync')return res.status(400).json({error:'Ngân hàng đề thi chỉ nhận nguồn từ thư mục Thêm thủ công qua nút Cập nhật.'});
     const listing=await listNewIntakeCandidates();
     if(!listing.configured)return res.status(200).json({ok:false,degraded:true,reason:listing.reason,processed:[]});
-    await memberRpc(req,'practice_subject_folders_sync_admin_v1',{p_subjects:listing.subjects});
+    // A missing Drive folder may reflect a temporary permission change. Only add
+    // folders here. Retiring a subject must be a separate, deliberate operation.
+    const registry=await memberRpc(req,'practice_quiz_config_v1');
+    const subjects=mergePracticeFolders(registry?.subjects,listing.subjects);
+    if(subjects.length>registry.subjects.length){
+      await memberRpc(req,'practice_subject_folders_sync_admin_v1',{p_subjects:subjects});
+    }
     const ids=listing.files.map(file=>String(file.id)),known=ids.length?await memberRpc(req,'practice_source_sync_state_v1',{p_file_ids:ids}):[],knownById=new Map((Array.isArray(known)?known:[]).map(row=>[String(row?.fileId||''),row])),knownIds=new Set(knownById.keys());
     const pending=listing.files.filter(file=>!knownIds.has(String(file.id))||needsProcessing(file,knownById.get(String(file.id)))),maxFiles=Math.max(1,Math.min(10,Number(req.body?.maxFiles)||10)),selected=pending.slice(0,maxFiles).reverse(),processed=[];
     for(const file of selected){try{processed.push(await importRedAnswerDocx(req,file,await downloadAsDocx(file)))}catch(error){processed.push({ok:false,status:'error',fileName:clean(file.name,300),subject:sourceSubject(file),message:clean(error?.message||'Không xử lý được tài liệu',300)})}}
