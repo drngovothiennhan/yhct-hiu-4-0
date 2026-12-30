@@ -85,11 +85,11 @@ function extractUsage(payload){
   return{promptTokens:count(usage.promptTokenCount),outputTokens:count(usage.candidatesTokenCount),thoughtsTokens:count(usage.thoughtsTokenCount),totalTokens:count(usage.totalTokenCount)};
 }
 
-async function requestGemini(bodyFactory,signal,mode='default'){
+async function requestGemini(bodyFactory,signal,mode='default',study=false){
   if(!geminiAiConfigured(mode))throw new Error('Gemini configuration missing');
   const models=geminiModelCandidates(mode),key=process.env.GEMINI_API_KEY;let lastError=null;
   for(let index=0;index<models.length;index++){
-    const model=models[index],canFallback=index<models.length-1,primaryTimeout=mode==='research'?RESEARCH_PRIMARY_TIMEOUT_MS:DEFAULT_PRIMARY_TIMEOUT_MS,attempt=attemptSignal(signal,canFallback?primaryTimeout:FALLBACK_TIMEOUT_MS);
+    const model=models[index],canFallback=index<models.length-1,primaryTimeout=mode==='research'?RESEARCH_PRIMARY_TIMEOUT_MS:DEFAULT_PRIMARY_TIMEOUT_MS,timeout=study?(index===0?16000:13000):(canFallback?primaryTimeout:FALLBACK_TIMEOUT_MS),attempt=attemptSignal(signal,timeout);
     try{
       const response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{
         method:'POST',signal:attempt.signal,
@@ -131,11 +131,11 @@ export async function createGeminiJson({systemInstruction,prompt,schema,maxOutpu
   }),signal,mode);
 }
 
-export async function createGeminiText({systemInstruction,prompt,maxOutputTokens=1100,signal,mode='default'}){
+export async function createGeminiText({systemInstruction,prompt,maxOutputTokens=1100,signal,mode='default',study=false}){
   return requestGemini(model=>{
     const config=generationConfig(mode,maxOutputTokens,null,model);if(!model.startsWith('gemini-3.8-'))config.temperature=mode==='research'?.25:.35;
     return{system_instruction:{parts:[{text:clean(systemInstruction,8000)}]},contents:[{role:'user',parts:[{text:clean(prompt,20000)}]}],generationConfig:config};
-  },signal,mode);
+  },signal,mode,study);
 }
 
 async function requestInteractionWebSearch(model,input,key,signal){
@@ -209,7 +209,7 @@ async function publicEvidenceRows(prompt,signal){
   }catch{}
   return rows;
 }
-async function requestPublicEvidenceWebFallback(systemInstruction,prompt,signal,mode,lastError){
+async function requestPublicEvidenceWebFallback(systemInstruction,prompt,signal,mode,lastError,study){
   const rows=await publicEvidenceRows(prompt,signal);
   if(!rows.length)throw lastError||new Error('Public evidence fallback unavailable');
   const citations=rows.map(({title,url})=>({title,url})).filter(item=>item.url.startsWith('https://')).slice(0,6);
@@ -217,28 +217,30 @@ async function requestPublicEvidenceWebFallback(systemInstruction,prompt,signal,
   const output=await createGeminiText({
     systemInstruction:`${systemInstruction} Google Search đang bị giới hạn quota. Chỉ dùng gói nguồn công khai Europe PMC/OpenAlex bên dưới cho các thông tin cần nguồn; không bịa URL hay tuyên bố đã truy xuất Google Search.`,
     prompt:`${prompt}\n\nGÓI NGUỒN CÔNG KHAI DỰ PHÒNG:\n${evidence}`,
-    maxOutputTokens:1800,signal,mode
+    maxOutputTokens:1800,signal,mode,study
   });
   console.warn(JSON.stringify({event:'gemini_web_search_public_evidence_fallback',sources:citations.length,model:output.model}));
   return{text:output.text,citations,model:output.model};
 }
 
-export async function createGeminiWebSearch({systemInstruction,prompt,signal,mode='default'}){
+export async function createGeminiWebSearch({systemInstruction,prompt,signal,mode='default',study=false}){
   if(!geminiAiConfigured(mode))throw new Error('Gemini configuration missing');
   const models=geminiWebSearchModels(),key=process.env.GEMINI_API_KEY,input=`${clean(systemInstruction,8000)}\n\n${clean(prompt,20000)}`;
   if(!models.length)throw new Error('Gemini web-search model missing');
   let lastError=null;
-  try{return await requestInteractionWebSearch(models[0],input,key,signal)}
+  // Preserve time for grounded generateContent when Interactions stalls.
+  const first=study?attemptSignal(signal,16000):null;
+  try{return await requestInteractionWebSearch(models[0],input,key,first?.signal??signal)}
   catch(error){
     lastError=error;console.warn(JSON.stringify({event:'gemini_web_search_failover',transport:'interactions',model:models[0],reason:`http_${error?.status||'unknown'}`}));
-    if(Number(error?.status)===429&&!signal?.aborted)return requestPublicEvidenceWebFallback(systemInstruction,prompt,signal,mode,error);
-  }
+    if(Number(error?.status)===429&&!signal?.aborted)return requestPublicEvidenceWebFallback(systemInstruction,prompt,signal,mode,error,study);
+  }finally{first?.cleanup()}
   for(const model of models){
     if(signal?.aborted)throw lastError||new Error('Gemini web search aborted');
     try{return await requestGenerateContentWebSearch(model,input,key,signal)}
     catch(error){lastError=error;console.warn(JSON.stringify({event:'gemini_web_search_failover',transport:'generateContent',model,reason:`http_${error?.status||'unknown'}`}))}
   }
-  if(!signal?.aborted)try{return await requestPublicEvidenceWebFallback(systemInstruction,prompt,signal,mode,lastError)}catch(error){lastError=error}
+  if(!signal?.aborted)try{return await requestPublicEvidenceWebFallback(systemInstruction,prompt,signal,mode,lastError,study)}catch(error){lastError=error}
   throw lastError||new Error('Gemini web search failed');
 }
 

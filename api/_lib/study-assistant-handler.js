@@ -3,7 +3,9 @@ import {createGeminiText,createGeminiJson,createGeminiWebSearch,geminiAiConfigur
 import {publicEvidencePacket,publicEvidenceSources,retrievePublicMedicalEvidence} from './public-medical-evidence.js';
 import {normalizeAiVariation,parseStudyResponse,responseDiversityInstruction,studySuggestionInstruction} from './ai-response-diversity.js';
 
+// Finish before the client deadline (42–45s), including any configured fallback.
 const TIMEOUT_MS=20000;
+const STUDY_DEADLINE_MS=39000;
 const QUIZ_TIMEOUT_MS=50000;
 const MAX_QUERY=2200;
 const MAX_CONTEXT=8000;
@@ -92,7 +94,7 @@ function extractOpenAiUrlCitations(payload){
 async function runOpenAiStudyFallback({instructions,prompt,useWeb,started,res,variationMode}){
   const key=process.env.OPENAI_API_KEY,model=cloudAiModel();
   if(!cloudAiEnabled()||!key||!model)throw new Error('OpenAI fallback configuration missing');
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),TIMEOUT_MS);
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),Math.min(TIMEOUT_MS,Math.max(1,STUDY_DEADLINE_MS-(Date.now()-started))));
   try{
     const body={model,store:false,max_output_tokens:1800,instructions,input:prompt};
     if(useWeb)body.tools=[{type:'web_search'}];
@@ -253,16 +255,16 @@ export async function handleStudyAssistant(req,res){
     'Trả lời bằng tiếng Việt tự nhiên. Không dùng ký hiệu markdown như **, *, # trong phần trả lời; nếu cần liệt kê dùng dấu •. Tránh văn phong máy móc và tránh lặp lại câu hỏi.'
   ].join(' ');
   const prompt=`CÂU HỎI HIỆN TẠI: ${query}\nƯU TIÊN CAO NHẤT: trả lời đúng yêu cầu hiện tại trước mọi ngữ cảnh cũ.\n\nCONVERSATION_CONTEXT: ${conversationContext||'không có'}\nGhi chú: đây là mạch hội thoại gần nhất đã được giới hạn theo mức liên quan, chỉ dùng khi liên quan đến câu hỏi hiện tại. Nếu người dùng hỏi lại cùng ý, không sao chép nguyên văn phần trả lời hoặc gợi ý đã xuất hiện ở đây.\n\nPAGE_CONTEXT: ${pageContext||'không rõ'}\nGhi chú: đây là ngữ cảnh trang/việc học thứ cấp, không phải bằng chứng học thuật.\n\nHãy trả lời trực tiếp câu hỏi hiện tại. Chỉ nối với mạch trước khi thực sự liên quan; không tự thêm mục tiêu, kỳ thi hoặc chủ đề mà người dùng chưa nói.`;
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),TIMEOUT_MS),useWeb=needsStudyWebSearch(query);
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),openAiReady?30000:STUDY_DEADLINE_MS),useWeb=needsStudyWebSearch(query);
   res.setHeader('X-AI-Web-Search',useWeb?'1':'0');
   const replyText=async(degraded=false)=>{
-    const output=await createGeminiText({systemInstruction:instructions,prompt,maxOutputTokens:1800,signal:controller.signal,mode:'default'});
+    const output=await createGeminiText({systemInstruction:instructions,prompt,maxOutputTokens:1800,signal:controller.signal,mode:'default',study:true});
     const parsed=parseStudyResponse(output.text,variationMode),latencyMs=Date.now()-started;
     res.setHeader('Server-Timing',`study-ai;dur=${latencyMs}`);res.setHeader('X-AI-Provider','gemini');res.setHeader('X-AI-Model',output.model||geminiAiModel());res.setHeader('X-AI-Variation',String(variationMode));
     return res.status(200).json({answer:answerText(parsed.answer),sources:[],suggestions:parsed.suggestions,provider:'gemini',degraded,route:null,latencyMs});
   };
   const replyWeb=async(degraded=false)=>{
-    const output=await createGeminiWebSearch({systemInstruction:instructions,prompt,signal:controller.signal,mode:'default'});
+    const output=await createGeminiWebSearch({systemInstruction:instructions,prompt,signal:controller.signal,mode:'default',study:true});
     const parsed=parseStudyResponse(output.text,variationMode),latencyMs=Date.now()-started;
     res.setHeader('Server-Timing',`study-ai;dur=${latencyMs}`);res.setHeader('X-AI-Provider','gemini-web');res.setHeader('X-AI-Model',output.model||geminiAiModel());res.setHeader('X-AI-Variation',String(variationMode));
     return res.status(200).json({answer:answerText(parsed.answer),sources:Array.isArray(output.citations)?output.citations.slice(0,6):[],suggestions:parsed.suggestions,provider:'gemini-web',degraded,route:null,latencyMs});
@@ -289,6 +291,6 @@ export async function handleStudyAssistant(req,res){
       }
     }
     const latencyMs=Date.now()-started;
-    return res.status(502).json({error:'Study A.I tạm thời chưa phản hồi. Vui lòng thử lại.',latencyMs});
+    return res.status(502).json({failureClass:geminiFailure,error:'Study A.I tạm thời chưa phản hồi. Vui lòng thử lại.',latencyMs});
   }finally{clearTimeout(timer)}
 }

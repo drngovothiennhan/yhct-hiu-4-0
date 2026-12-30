@@ -20,3 +20,57 @@ assert.equal(missing.code,502);
 assert.equal(textCalls,0);
 assert.equal((await run('Giải thích khái niệm mô học')).code,200);
 assert.equal(textCalls,1);
+
+// Exercise the actual handler with an isolated clock and no external requests.
+const {mock}=await import('node:test');
+mock.timers.enable({apis:['setTimeout']});
+try{
+  const query='Giải thích khái niệm mô học';
+  const answer=()=>Response.json({candidates:[{content:{parts:[{text:'Nội dung kiểm thử.'}]}}]});
+  const slow=(signal,ms)=>new Promise((resolve,reject)=>{
+    signal.addEventListener('abort',()=>reject(signal.reason),{once:true});
+    setTimeout(()=>resolve(answer()),ms);
+  });
+  let calls=0;
+  process.env.GEMINI_MODEL='primary';
+  process.env.GEMINI_FALLBACK_MODEL='secondary';
+  globalThis.fetch=async(_,init)=>{calls++;return slow(init.signal,9300)};
+  const pending=run(query);
+  const flush=()=>new Promise(resolve=>setImmediate(resolve));
+  await flush();
+  mock.timers.tick(7500);
+  await flush();
+  assert.equal(calls,1,'do not prematurely cancel a slow primary');
+  mock.timers.tick(1800);
+  assert.equal((await pending).code,200);
+  calls=0;
+  globalThis.fetch=async(_,init)=>++calls===1?slow(init.signal,60000):answer();
+  const stalled=run(query);
+  await flush();
+  mock.timers.tick(16000);
+  assert.equal((await stalled).code,200);
+  assert.equal(calls,2);
+  for(const status of [429,502,503]){
+    calls=0;
+    globalThis.fetch=async()=>++calls===1?Response.json({},{status}):answer();
+    assert.equal((await run(query)).code,200);
+    assert.equal(calls,2);
+  }
+  globalThis.fetch=async(url,init)=>String(url).endsWith('/interactions')?slow(init.signal,60000):
+    Response.json({candidates:[{content:{parts:[{text:'Nguồn thử nghiệm.'}]},
+      groundingMetadata:{groundingChunks:[{web:{uri:'https://example.invalid/test'}}]}}]});
+  const search=run('Tra Google thông tin cập nhật mới nhất');
+  await flush();
+  mock.timers.tick(16000);
+  const result=await search;
+  assert.equal(result.code,200);
+  assert.equal(result.body.sources[0].url,'https://example.invalid/test');
+  globalThis.fetch=async(_,init)=>slow(init.signal,60000);
+  const outage=run(query);
+  await flush();
+  for(const ms of [16000,13000,10000]){mock.timers.tick(ms);await flush()}
+  const unavailable=await outage;
+  assert.equal(unavailable.code,502);
+  assert.match(unavailable.body.failureClass,/timeout/);
+  assert.equal(unavailable.body.answer,undefined);
+}finally{mock.timers.reset()}
