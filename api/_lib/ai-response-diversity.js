@@ -1,7 +1,7 @@
 const VARIATION_STYLES=[
   'Đi thẳng vào kết luận cốt lõi, sau đó giải thích cơ chế hoặc quan hệ chính và chốt điểm dễ nhầm.',
   'Giải thích theo hướng đối chiếu: nêu điểm giống/khác hoặc ranh giới khái niệm trước rồi mới hệ thống hóa.',
-  'Mở bằng một ví dụ học tập ngắn phù hợp ngữ cảnh, sau đó rút ra nguyên tắc và liên hệ lại câu hỏi.',
+  'Trả lời đủ các ý chính trước, sau đó minh họa bằng một ví dụ học tập ngắn phù hợp ngữ cảnh nếu hữu ích.',
   'Tổ chức theo chuỗi nguyên nhân → cơ chế/quan hệ → hệ quả → cách ghi nhớ, chỉ dùng các mắt xích có căn cứ.',
   'Dùng lối gợi nhớ chủ động: trả lời trực tiếp rồi đặt một câu tự kiểm tra ngắn hoặc chỉ ra cách tự kiểm chứng kiến thức.',
   'Tập trung vào lỗi thường gặp: trả lời chuẩn trước, sau đó nêu điều sinh viên hay nhầm và cách phân biệt.'

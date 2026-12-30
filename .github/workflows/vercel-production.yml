@@ -336,7 +336,7 @@ jobs:
         shell: bash
         env:
           AI_GOLDEN_TARGET: ${{ steps.gate_alias.outputs.gate_url }}
-          AI_GOLDEN_STUDY_MIN_INTERVAL_MS: '15000'
+          AI_GOLDEN_STUDY_MIN_INTERVAL_MS: '22000'
           AI_GOLDEN_RETRY_DELAYS_MS: '15000,35000,65000'
           AI_GOLDEN_REPORT: ai-golden-medical-report.json
         run: |

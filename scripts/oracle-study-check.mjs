@@ -19,7 +19,7 @@ globalThis.fetch=async(url,init)=>{
    asks++;
    const body=JSON.parse(init.body);
    assert.deepEqual(Object.keys(body).sort(),['at','id','op','topic']);
-   assert.equal(body.topic,3);
+   assert.ok([3,18].includes(body.topic));
    if(live)return native(url,init);
    return Response.json({id:body.id,text:'Đây là phản hồi thử nghiệm.'});
  }
@@ -35,11 +35,19 @@ for(const unsafe of ['tôi đau ngực','ADN của tôi','ty thể 0912345678','
 const started=Date.now();
 const warn=console.warn;
 console.warn=()=>{};
-const results=await Promise.all(Array.from({length:64},(_,n)=>run(n%2?'Ty thể là gì?':'Giúp tôi học kiến thức YHCT trong 20 phút, ưu tiên nội dung quan trọng nhất',n)));
+const prompts=['Ty thể là gì?',...['giải phẫu','sinh lý','hóa sinh','lý sinh','di truyền','YHCT','mô học','bài'].map(s=>'Giúp tôi học '+s+' trong 20 phút, ưu tiên nội dung quan trọng nhất')];
+const results=await Promise.all(Array.from({length:64},(_,n)=>run(prompts[n%prompts.length],n)));
 console.warn=warn;
 assert.equal(packs,1);
 assert.equal(asks,1);
 assert.equal(results.filter(r=>r?.code===200&&r.body.provider==='gemma-oracle'&&r.body.degraded&&!r.body.answer.includes('private-')).length,64);
-assert.equal(new Set(results.map(r=>r.body.answer)).size,2);
+assert.equal(new Set(results.map(r=>r.body.answer)).size,prompts.length);
 console.log('64 concurrent synthetic sessions, 1 pack, 1 relay, elapsed ms',Date.now()-started);
-if(live)console.log('Oracle:',results[1].body.answer);
+if(live){
+  // A separate signed request from a fresh module must hit the edge during VM cooldown.
+  const {liveGemma}=await import('../api/_lib/gemma-study.js?cold-worker');
+  const before=Date.now();
+  const shared=await liveGemma(prompts[0],before);
+  assert.equal(shared,results[0].body.answer);
+  console.log('Shared definition from second worker, elapsed ms',Date.now()-before);
+}

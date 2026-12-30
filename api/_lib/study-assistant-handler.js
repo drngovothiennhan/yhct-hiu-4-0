@@ -253,6 +253,7 @@ export async function handleStudyAssistant(req,res){
     'Khi dùng Google Search, chỉ nêu nguồn thực sự tìm thấy; không bịa URL. Nếu nguồn mâu thuẫn hoặc chưa chắc chắn, nói rõ giới hạn.',
     responseDiversityInstruction(variationMode),
     studySuggestionInstruction(variationMode),
+    'Với câu hỏi có nhiều đối tượng, trả lời từng đối tượng ngay trong phần đầu. Nếu hỏi tác động, nêu rõ quá trình nào tăng, giảm hay không đổi và điều kiện áp dụng cho từng đối tượng, rồi mới giải thích cơ chế. Không mở đầu bằng ca bệnh giả định. Nếu thiếu dữ kiện, nêu giới hạn thay vì đoán.',
     'Trả lời bằng tiếng Việt tự nhiên. Không dùng ký hiệu markdown như **, *, # trong phần trả lời; nếu cần liệt kê dùng dấu •. Tránh văn phong máy móc và tránh lặp lại câu hỏi.'
   ].join(' ');
   const prompt=`CÂU HỎI HIỆN TẠI: ${query}\nƯU TIÊN CAO NHẤT: trả lời đúng yêu cầu hiện tại trước mọi ngữ cảnh cũ.\n\nCONVERSATION_CONTEXT: ${conversationContext||'không có'}\nGhi chú: đây là mạch hội thoại gần nhất đã được giới hạn theo mức liên quan, chỉ dùng khi liên quan đến câu hỏi hiện tại. Nếu người dùng hỏi lại cùng ý, không sao chép nguyên văn phần trả lời hoặc gợi ý đã xuất hiện ở đây.\n\nPAGE_CONTEXT: ${pageContext||'không rõ'}\nGhi chú: đây là ngữ cảnh trang/việc học thứ cấp, không phải bằng chứng học thuật.\n\nHãy trả lời trực tiếp câu hỏi hiện tại. Chỉ nối với mạch trước khi thực sự liên quan; không tự thêm mục tiêu, kỳ thi hoặc chủ đề mà người dùng chưa nói.`;
