@@ -1,6 +1,6 @@
 import SpiritPetCard from './SpiritPetCard';
 import {useEffect,useMemo,useState,type FormEvent} from 'react';
-import {ArrowRight,BookOpen,Brain,FlaskConical,GraduationCap,Sparkles,Target} from 'lucide-react';
+import {ArrowRight,BookOpen,FlaskConical,GraduationCap,Target} from 'lucide-react';
 import type {Member} from '../../types';
 import type {ModuleId} from '../../modules/moduleContract';
 import {parseExamDate,readReviewCards,type ReviewCard} from '../../services/adaptiveReview';
@@ -164,22 +164,22 @@ export default function StudyHubV2({member,onNavigate,onLogin}:Props){
 
   return <section className="study-os-v2" aria-label="HIU YHCT AI Study OS">
     <header className="study-os-v2__hero">
-      <div className="study-os-v2__eyebrow"><Sparkles/> MY HIU YHCT · AI STUDY OS</div>
+      <div className="study-os-v2__eyebrow">Kế hoạch học tập</div>
       <div className="study-os-v2__focus-layout">
         <div className="study-os-v2__focus-main">
-          <h2>Chào {name}. {daily.headline}</h2>
+          <h2>Chào {name}, hôm nay học gì?</h2>
           <p>{daily.guidance}</p>
           <form className="study-os-v2__command" onSubmit={submit}>
             <label className="sr-only" htmlFor="study-os-command">Yêu cầu học tập hoặc nghiên cứu</label>
-            <textarea id="study-os-command" rows={2} value={query} onChange={event=>setQuery(event.target.value)} placeholder="Ví dụ: Tôi có 30 phút, giúp tôi ôn Sinh lý nội tiết…"/>
-            <button type="submit" disabled={!query.trim()}><Sparkles/> Bắt đầu <ArrowRight/></button>
+            <textarea id="study-os-command" rows={2} value={query} onChange={event=>setQuery(event.target.value)} placeholder="Ví dụ: Ôn sinh lý nội tiết trong 30 phút"/>
+            <button type="submit" disabled={!query.trim()}>Bắt đầu <ArrowRight/></button>
           </form>
           <div className="study-os-v2__quick" aria-label="Gợi ý học tập hôm nay">
-            {daily.actions.map(item=><button key={`${daily.date}-${item.icon}`} onClick={()=>useQuickAction(item)}>{item.icon==='quiz'?<GraduationCap/>:item.icon==='research'?<FlaskConical/>:<Brain/>}<span>{item.label}</span></button>)}
+            {daily.actions.map(item=><button key={`${daily.date}-${item.icon}`} onClick={()=>useQuickAction(item)}>{item.icon==='quiz'?<GraduationCap/>:item.icon==='research'?<FlaskConical/>:<BookOpen/>}<span>{item.label}</span></button>)}
           </div>
         </div>
         <aside className="study-os-v2__mission" aria-label="Mục tiêu học hôm nay">
-          <div className="study-os-v2__mission-head"><span><Target/> DAILY MISSION</span>{canChangeMission&&<button type="button" className="study-os-v2__mission-change" aria-expanded={missionEditing} onClick={()=>setMissionEditing(value=>!value)}>Thay đổi</button>}</div>
+          <div className="study-os-v2__mission-head"><span><Target/> Mục tiêu hôm nay</span>{canChangeMission&&<button type="button" className="study-os-v2__mission-change" aria-expanded={missionEditing} onClick={()=>setMissionEditing(value=>!value)}>Thay đổi</button>}</div>
           {missionEditing&&canChangeMission?<label className="study-os-v2__mission-picker"><span>Trọng tâm học tập</span><select value={focus} onChange={event=>changeMissionFocus(event.target.value)} autoFocus>{missionOptions.map(subject=><option key={subject} value={subject}>{subject}</option>)}</select></label>:<strong>{focus}</strong>}
           <p>{dailyMinutes} phút tập trung · {journey.todayQuestions} câu đã luyện hôm nay</p>
           {journey.preferences&&<label className="study-os-v2__exam-date"><span>Ngày thi</span><input type="date" value={examDate} min={dateKey} onChange={event=>changeExamDate(event.target.value)}/>{examDaysLeft!==null&&examDaysLeft>=0&&<small>{examDaysLeft===0?'Hôm nay thi':`Còn ${examDaysLeft} ngày`} · lịch ôn sẽ xếp trước ngày thi</small>}</label>}

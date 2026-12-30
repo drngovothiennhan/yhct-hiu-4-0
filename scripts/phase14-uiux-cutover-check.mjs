@@ -12,7 +12,7 @@ const css=read('src/phase14-uiux-v2.css');
 if(fs.existsSync(new URL('../src/v2/study-os/canary.ts',import.meta.url)))fail('legacy Study OS rollback gate must remain retired');
 need(home,/StudyHubV2/,'Study OS V2 must be the sole Home runtime');
 forbid(home,/StudentHomeLegacy|studyos|legacy visual rollback/i,'legacy Home runtime must not remain after Phase 17E');
-need(hub,/MY HIU YHCT · AI STUDY OS/,'Home must expose the production Study OS identity');
+need(hub,/Kế hoạch học tập/,'Home must expose the production Study OS identity');
 forbid(hub,/CANARY/,'canary wording must not ship in production UI');
 
 need(app,/phase14-shell/,'Phase 14 shell class must be active');
@@ -32,7 +32,7 @@ need(app,/\{GAMES_ENABLED&&member&&<button onClick=\{\(\)=>go\('garden'\)\}/,'mo
 need(app,/Lịch hoạt động/,'schedule must remain reachable in secondary tools');
 need(app,/Điểm hoạt động/,'DRL must remain reachable in secondary tools');
 need(app,/adminLabel/,'admin/learning management access must remain reachable');
-need(app,/AI STUDY OS · PRODUCTION/,'production header must identify the new shell');
+need(app,/study-date/,'header must display the local study date');
 forbid(app,/Khám phá<|Đăng bài<\/span><\/button><button className=\{tab==='notifications'/,'old social-first bottom navigation must not remain the primary shell');
 
 need(css,/\.phase14-shell/,'Phase 14 styles must be namespace-scoped');

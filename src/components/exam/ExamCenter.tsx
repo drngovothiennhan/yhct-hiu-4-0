@@ -38,7 +38,7 @@ export default function ExamCenter({identity}:{identity:string|null}){
   const openBankSource=(source:QuizSource)=>{setBankSource(source);select('bank')};
   useEffect(()=>{let pending:string|null=null;try{pending=localStorage.getItem(LEARNING_PENDING_TAB_KEY);localStorage.removeItem(LEARNING_PENDING_TAB_KEY)}catch{}if(isHubTab(pending))select(pending)},[]);
   return <section className="learning-hub" aria-label="Learning Hub Học Thuật" data-exam-contract={EXAM_CONTRACT_MARKERS} data-exam-session-contract={EXAM_SESSION_CONTRACT}>
-    <header className="learning-hub__head"><div><span>MY HIU YHCT · HỌC THUẬT</span><h1>Learning Hub</h1><p>Quy trình thống nhất: chọn nguồn → thư mục hoặc chủ đề → số câu → học. Ôn ngắt quãng và thi chuẩn được giữ riêng để bạn quay lại đúng việc cần làm.</p></div><GraduationCap aria-hidden="true"/></header>
+    <header className="learning-hub__head"><div><h2>Learning Hub</h2><p>Chọn nguồn đề, thư mục hoặc chủ đề rồi chọn số câu.</p></div><GraduationCap aria-hidden="true"/></header>
     <nav className="learning-hub__tabs" role="tablist" aria-label="Chọn chế độ học">{HUB_ITEMS.map(([id,label,note,Icon])=><button key={id} type="button" role="tab" aria-selected={tab===id} aria-controls={`learning-panel-${id}`} id={`learning-tab-${id}`} className={tab===id?'active':''} onClick={()=>select(id)}><Icon aria-hidden="true"/><span><b>{label}</b><small>{note}</small></span></button>)}</nav>
     {sessionUser===undefined?<p role="status">Đang xác nhận phiên học…</p>:
     <div className="learning-hub__body" key={sessionUser??'guest'}>

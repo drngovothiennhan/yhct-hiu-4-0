@@ -14,7 +14,7 @@ assert.ok(hub.includes('role="tablist"')&&hub.includes('role="tabpanel"')&&hub.i
 assert.ok(hub.includes("hidden={tab!=='quick'}")&&hub.includes("hidden={tab!=='bank'}")&&hub.includes("hidden={tab!=='adaptive'}")&&hub.includes("hidden={tab!=='exam'}"));
 assert.ok(hub.includes("import NationalExamPrepLegacy from './NationalExamPrepLegacy'"));
 assert.ok(hub.includes('yhct-learning-hub-pending-tab-v1'),'Home must be able to deep-link to a Learning Hub workflow');
-assert.ok(hub.includes('chọn nguồn → thư mục hoặc chủ đề → số câu → học'),'Learning Hub must state the canonical learning flow');
+assert.ok(hub.includes('Chọn nguồn đề, thư mục hoặc chủ đề rồi chọn số câu'),'Learning Hub must state the canonical learning flow');
 assert.ok(hub.includes('Nguồn → thư mục → 5/10/20 câu')&&hub.includes('Nguồn → thư mục/chủ đề → số câu'),'Quick Review and Quiz must use the same source-first hierarchy');
 assert.equal((hub.match(/<DailyDrivePractice\b/g)||[]).length,1,'Quick Review must mount exactly once in canonical hub');
 assert.equal((hub.match(/<PracticeBankQuiz\b/g)||[]).length,1,'Quiz Study must mount exactly once in canonical hub');

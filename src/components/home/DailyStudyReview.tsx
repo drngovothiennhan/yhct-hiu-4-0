@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useState} from 'react';
-import {BookOpen,CheckCircle2,LoaderCircle,Sparkles} from 'lucide-react';
+import {BookOpen,CheckCircle2,LoaderCircle} from 'lucide-react';
 import {getTodayDailyReview,submitTodayDailyReview,type DailyReview,type DailyReviewResult} from '../../services/dailyStudyReviewService';
 import './daily-study-review.css';
 
@@ -42,7 +42,7 @@ export default function DailyStudyReview({memberId}:Props){
 
   return <section className="study-os-v2__daily-review" aria-label="Ôn tập hôm nay">
     <header className="study-os-v2__daily-review-head">
-      <div className="study-os-v2__daily-review-icon"><Sparkles aria-hidden="true"/></div>
+      <div className="study-os-v2__daily-review-icon"><BookOpen aria-hidden="true"/></div>
       <div><span>ÔN TẬP HÔM NAY</span><h3>Kiểm tra nhanh nội dung đã học</h3><p>Chỉ dùng câu nguồn đã được duyệt trong Study OS. Không có dữ liệu nguồn thì không tạo câu hỏi.</p></div>
       {review?.hasQuiz&&<b>{completedCount}/{questions.length} câu</b>}
     </header>

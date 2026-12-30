@@ -31,8 +31,8 @@ requireText(router,/destination:'assistant'/,'router must preserve a provider-ag
 forbidText(router,/fetch\s*\(/,'intent routing must remain deterministic and must not call an LLM/provider');
 forbidText(router,/gemini|openai/i,'intent routing must remain provider-agnostic');
 
-requireText(studyHub,/MY HIU YHCT · AI STUDY OS/,'production Home must identify the unified Study OS surface');
-requireText(studyHub,/DAILY MISSION/,'Home must expose one compact daily mission');
+requireText(studyHub,/Kế hoạch học tập/,'production Home must identify the unified Study OS surface');
+requireText(studyHub,/Mục tiêu hôm nay/,'Home must expose one compact daily mission');
 requireText(studyHub,/Thay đổi/,'Daily Mission must let learners change their current focus');
 requireText(studyHub,/saveStudentPreferences\(\{\.\.\.journey\.preferences,focus:value\},memberId\)/,'Daily Mission focus changes must persist through the canonical learner preference service');
 requireText(studyHub,/missionOptions[\s\S]*activeSubjects/,'Daily Mission choices must come from the current canonical learning subjects');

@@ -32,7 +32,7 @@ need(!/\bdelete\s+from\b|\btruncate\b|\bdrop\s+table\b/i.test(dataSql), 'data re
 need(dataSql.includes("q.review_status='source_verified'"), 'data repair must only change rows still in source_verified');
 
 need(!hub.includes('TRỌNG TÂM'), 'hub must not repeat the focus CTA as a second tile');
-need(hub.includes('DAILY MISSION') && hub.includes('TIẾP TỤC HỌC'), 'hub must keep the Daily Mission and Continue Learning surfaces');
+need(hub.includes('Mục tiêu hôm nay') && hub.includes('TIẾP TỤC HỌC'), 'hub must keep the Daily Mission and Continue Learning surfaces');
 need(hub.split('<DailyStudyReview').length === 2, 'daily review must render exactly once');
 need(hub.indexOf('<DailyStudyReview') > 0 && hub.indexOf('<DailyStudyReview') < hub.indexOf('<PersonalizedStudyGuide'), 'daily review must render before the personalized guide');
 need(/\.study-os-v2__continue-grid\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(hubCss), 'continue grid must lay out the two remaining tiles');

@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useState} from 'react';
-import {ArrowRight,BookOpen,Clock3,LoaderCircle,RotateCcw,Sparkles} from 'lucide-react';
+import {ArrowRight,BookOpen,Clock3,LoaderCircle,RotateCcw} from 'lucide-react';
 import {getStudyPersonalization,type StudyPersonalization} from '../../services/studyPersonalizationService';
 import {buildStudySummaryText} from '../../services/studyPersonalizationSummary';
 import './personalized-study-guide.css';
@@ -34,7 +34,7 @@ export default function PersonalizedStudyGuide({memberId,onOpenLesson,onOpenRevi
 
   return <section className="study-personalization" aria-labelledby="study-personalization-title">
     <header className="study-personalization__head">
-      <div className="study-personalization__icon"><Sparkles aria-hidden="true"/></div>
+      <div className="study-personalization__icon"><Clock3 aria-hidden="true"/></div>
       <div><span>HỌC TẬP CÁ NHÂN HÓA</span><h3 id="study-personalization-title">Hôm nay nên ôn gì?</h3><p>Gợi ý tính từ tiến độ bài học và kết quả quiz đã lưu trong tài khoản của bạn.</p></div>
       {data?.generatedFor&&<small>{localDate(`${data.generatedFor}T12:00:00+07:00`)}</small>}
     </header>

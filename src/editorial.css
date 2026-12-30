@@ -1,0 +1,74 @@
+/* Keep the selected faculty palette and give the study tools a quieter surface. */
+html[data-theme="duoc-ngoc"] .app.phase14-shell {
+  background:#f6f7f4!important;
+  --surface:#fff;
+  --line:#dce3de;
+  --muted:#54645e;
+}
+html .app.phase14-shell {
+  & aside.app-sidebar-v2 {background:var(--nav)!important;box-shadow:none!important}
+  & .primary-nav-v2 button:not(.active):not(:hover), & .secondary-nav-v2 summary:not(:hover) {
+    color:white!important;background:transparent!important;border-color:transparent!important;box-shadow:none!important
+  }
+  & .primary-nav-v2 button.active {background:#ffffff20!important;box-shadow:inset 3px 0 #edcf91!important}
+  & main>header.top {background:none!important;border-bottom:1px solid var(--line)!important;padding-bottom:16px!important}
+  & .study-date {color:var(--muted);font-size:14px;font-weight:500}
+  & .study-os-v2__hero, & .learning-hub__head {
+    padding:0!important;background:none!important;border:none!important;box-shadow:none!important
+  }
+  & .study-os-v2__eyebrow {color:var(--accent)!important;margin:12px 0!important}
+  & .study-os-v2__focus-layout {grid-template-columns:minmax(0,1.8fr) minmax(285px,1fr)!important;gap:28px!important}
+  & .study-os-v2__focus-main h2 {font:normal 600 clamp(28px,3vw,44px)/1.18 "Times New Roman",serif!important;letter-spacing:-.03em!important}
+  & .study-os-v2__command {background:var(--surface)!important;box-shadow:none!important;border-radius:12px!important}
+  & .study-os-v2__command:focus-within {outline:2px solid var(--primary)}
+  & .study-os-v2__quick button {background:none!important;border:1px solid var(--line)!important;border-radius:8px!important}
+  & .study-os-v2__quick button:hover {background:var(--surface)!important;border-color:var(--primary)!important}
+  & aside.study-os-v2__mission {
+    position:relative!important;inset:auto!important;width:auto!important;height:auto!important;min-height:0!important;
+    align-self:stretch!important;padding:24px!important;display:flex!important;flex-direction:column!important;gap:15px!important;
+    background:#15483e url('./sprig.svg') right bottom / auto 95% no-repeat!important;
+    border:0!important;border-radius:14px!important;box-shadow:none!important;color:white!important
+  }
+  & .study-os-v2__mission :is(strong,p,label,small,span,svg) {color:inherit!important}
+  & .study-os-v2__mission strong {font:600 27px/1.2 "Times New Roman",serif!important;margin:0!important}
+  & .study-os-v2__mission strong::first-letter {text-transform:uppercase}
+  & .study-os-v2__mission p {margin:0!important;font-size:14px!important}
+  & .study-os-v2__mission button {color:#15483e!important;background:#fff!important;border-radius:8px!important}
+  & .study-os-v2__mission-start {margin-top:auto!important}
+  & .study-os-v2__mission :is(input,select) {background:white!important;color:#16352a!important}
+  & .learning-hub__head h2 {font:600 24px "Times New Roman",serif;margin:0}
+  & .learning-hub__head>svg, & .learning-hub__tabs small, & .daily-drive__kicker {display:none!important}
+  & .learning-hub__tabs {display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important}
+  & .learning-hub__tabs button {justify-content:center!important;background:transparent!important;border:none!important;border-radius:8px!important;min-height:48px!important;box-shadow:none!important}
+  & .learning-hub__tabs button:hover {background:var(--surface)!important}
+  & .learning-hub__tabs button[aria-selected=true] {background:var(--primary)!important;color:white!important}
+  & .learning-hub__tabs button[aria-selected=true] * {color:white!important}
+  & .daily-drive.panel, & .study-os-v2>section:is(.study-os-v2__daily-review,.study-personalization,.study-os-v2__continue) {background:var(--surface)!important;box-shadow:none!important;border:1px solid var(--line)!important;border-radius:14px!important}
+  & .daily-drive__setup {background:#f4f6f3!important;border-color:var(--line)!important}
+}
+@media(max-width:1000px) {
+  html .app.phase14-shell .study-os-v2__focus-layout {grid-template-columns:minmax(0,1fr)!important;gap:18px!important}
+  html .app.phase14-shell .learning-hub__tabs {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:650px) {
+  html .app.phase14-shell .study-date {display:none}
+  html .app.phase14-shell aside.study-os-v2__mission {padding:16px!important}
+  html .app.phase14-shell .learning-hub__tabs button {padding:6px!important}
+}
+
+html .app.phase14-shell .study-os-v2__spirit-pet-launcher {background-color:var(--primary)!important;color:white!important}
+@media(max-width:650px) {
+  html .app.phase14-shell .study-os-v2__mission-start {align-self:flex-start!important;width:auto!important;max-width:calc(100% - 46px)!important}
+}
+html .app.phase14-shell.viewport-mode-mobile {
+  & :is(.learning-hub,.study-os-v2) {
+    box-sizing:border-box!important;
+    width:100%!important;
+    padding-inline:clamp(12px,4vw,22px)!important;
+  }
+  & .mobile-bottom-nav .mobile-ai-primary .compose-disc {
+    background:none!important;color:inherit!important;border:none!important;box-shadow:none!important;
+    width:24px!important;height:24px!important;margin:0!important;transform:none!important
+  }
+  & .mobile-bottom-nav .mobile-ai-primary .compose-disc svg {color:inherit!important;width:24px!important;height:24px!important}
+}
