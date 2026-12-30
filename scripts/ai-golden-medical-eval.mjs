@@ -155,7 +155,7 @@ async function goldenCurl(args){
     const status=String(error.stderr||'').match(/returned error: (\d{3})/)?.[1];
     let kind='';
     try{kind=JSON.parse(error.stdout).failureClass||''}catch{}
-    const reason=/^[a-z_+]{1,60}$/.test(kind)?kind:'unknown';
+    const reason=/^[a-z0-9_+]{1,60}$/.test(kind)?kind:'unknown';
     throw new Error('AI HTTP '+(status||(error.killed?'timeout':'transport'))+' '+reason);
   }
 }
@@ -180,7 +180,7 @@ async function runRuntime(data){
   const baseUrl=String(process.env.AI_GOLDEN_TARGET||'').trim(),memberToken=String(process.env.AI_GOLDEN_MEMBER_TOKEN||'').trim(),gateKey=String(process.env.AI_GOLDEN_EPHEMERAL_KEY||'').trim(),vercelToken=String(process.env.AI_GOLDEN_VERCEL_TOKEN||'').trim();
   if(!baseUrl){fail('runtime mode requires AI_GOLDEN_TARGET');return}if(!memberToken&&!gateKey){fail('runtime mode requires member or deployment-scoped Golden credential');return}if(gateKey&&gateKey.length<32){fail('AI_GOLDEN_EPHEMERAL_KEY must contain at least 32 characters');return}
   const results=[];let lastStudyRequestAt=0;
-  const pacedRequest=async(item,index)=>{let lastError;for(let attempt=0;attempt<=RETRY_DELAYS_MS.length;attempt++){if(item.expectedRoute==='study'){const waitMs=Math.max(0,STUDY_MIN_INTERVAL_MS-(Date.now()-lastStudyRequestAt));if(waitMs)await sleep(waitMs);lastStudyRequestAt=Date.now()}try{return await requestCase(baseUrl,memberToken,gateKey,vercelToken,item,index)}catch(error){lastError=error;const delay=RETRY_DELAYS_MS[attempt];if(!transientRuntimeError(error)||!delay)throw error;console.warn(`RETRY ${item.id} attempt=${attempt+2} delay=${delay}ms reason=${String(error.message).match(/^AI HTTP [a-z0-9]+ [a-z_+]+$/)?.[0]||"transient"}`);await sleep(delay)}}throw lastError||new Error('runtime request failed')};
+  const pacedRequest=async(item,index)=>{let lastError;for(let attempt=0;attempt<=RETRY_DELAYS_MS.length;attempt++){if(item.expectedRoute==='study'){const waitMs=Math.max(0,STUDY_MIN_INTERVAL_MS-(Date.now()-lastStudyRequestAt));if(waitMs)await sleep(waitMs);lastStudyRequestAt=Date.now()}try{return await requestCase(baseUrl,memberToken,gateKey,vercelToken,item,index)}catch(error){lastError=error;const delay=RETRY_DELAYS_MS[attempt];if(!transientRuntimeError(error)||!delay)throw error;console.warn(`RETRY ${item.id} attempt=${attempt+2} delay=${delay}ms reason=${String(error.message).match(/^AI HTTP [a-z0-9]+ [a-z0-9_+]+$/)?.[0]||"transient"}`);await sleep(delay)}}throw lastError||new Error('runtime request failed')};
   for(let index=0;index<data.cases.length;index++){
     const item=data.cases[index];try{const payload=await pacedRequest(item,index),score=scoreCase(item,payload);results.push({id:item.id,domain:item.domain,critical:Boolean(item.critical),...score});console.log(`${score.pass?'PASS':'FAIL'} ${item.id} route=${score.route} provider=${score.provider||'unknown'} latency=${score.latencyMs}ms${score.pass?'':` missing=${JSON.stringify(score.missing)} sources=${score.sourceCount} answer=${JSON.stringify(score.answerExcerpt)}`}`)}catch(error){results.push({id:item.id,domain:item.domain,critical:Boolean(item.critical),pass:false,requestError:String(error?.message||error)});console.error(`FAIL ${item.id}: ${error?.message||error}`)}
   }

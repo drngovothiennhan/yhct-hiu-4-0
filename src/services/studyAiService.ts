@@ -1,4 +1,5 @@
 import {ensureActive,requestDeadline} from './aiRequest';
+import {retryStudyRead} from './retryStudyRead';
 import {supabase} from './authService';
 
 export type StudyAiSource={title:string;url:string};
@@ -31,12 +32,12 @@ export async function askStudyGemini(query:string,conversationContext='',pageCon
   ensureActive(signal);
   const deadline=requestDeadline(45000,signal),variationMode=nextVariationMode();
   try{
-    const response=await fetch('/api/ai/assistant',{
+    const response=await retryStudyRead(()=>fetch('/api/ai/assistant',{
       method:'POST',
       signal:deadline.signal,
       headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},
       body:JSON.stringify({mode:'study',query,conversationContext,pageContext,variationMode})
-    });
+    }),deadline.signal);
     const payload=await response.json().catch(()=>null) as Partial<StudyAiReply>&{error?:string}|null;
     if(!response.ok)throw new Error(payload?.error||`Gemini Study lỗi ${response.status}`);
     return{

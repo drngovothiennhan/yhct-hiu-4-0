@@ -70,7 +70,15 @@ try{
   await flush();
   for(const ms of [16000,13000,10000]){mock.timers.tick(ms);await flush()}
   const unavailable=await outage;
-  assert.equal(unavailable.code,502);
+  assert.equal(unavailable.code,504);
   assert.match(unavailable.body.failureClass,/timeout/);
   assert.equal(unavailable.body.answer,undefined);
 }finally{mock.timers.reset()}
+
+process.env.ENABLE_CLOUD_AI='true';
+process.env.OPENAI_API_KEY='synthetic';
+globalThis.fetch=async()=>Response.json({},{status:429});
+const exhausted=await run('Giải thích khái niệm mô học và sinh lý');
+assert.equal(exhausted.code,429);
+assert.equal(exhausted.body.failureClass,'rate_limit+rate_limit+rate_limit');
+assert.equal(exhausted.body.answer,undefined);

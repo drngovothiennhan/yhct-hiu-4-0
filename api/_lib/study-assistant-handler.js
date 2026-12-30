@@ -282,6 +282,15 @@ export async function handleStudyAssistant(req,res){
     res.status(200).json({answer,sources:[],suggestions:[],provider:'gemma-oracle',degraded:true,route:null,latencyMs:Date.now()-started});
     return true;
   };
+  const unavailable=(kind)=>{
+    const rate=kind.split('+').includes('rate_limit');
+    const timed=kind.split('+').every(x=>x==='timeout');
+    if(rate)res.setHeader('Retry-After','15');
+    return res.status(rate?429:timed?504:502).json({
+      failureClass:kind,latencyMs:Date.now()-started,
+      error:rate?'Các dịch vụ AI đang giới hạn lượt hỏi. Vui lòng thử lại sau ít nhất 15 giây.':timed?'Study A.I quá thời gian phản hồi.':'Study A.I tạm thời chưa phản hồi. Vui lòng thử lại.'
+    });
+  };
   let geminiFailure='';
   try{
     if(geminiReady){
@@ -301,10 +310,9 @@ export async function handleStudyAssistant(req,res){
       catch(openAiError){
         const latencyMs=Date.now()-started,openAiFailure=failureClass(openAiError);
         console.warn(JSON.stringify({event:'study_ai_failover',ok:false,provider:'openai',latencyMs,useWeb,failureClass:openAiFailure,geminiFailure}));
-        return res.status(openAiError?.name==='AbortError'?504:502).json({error:openAiError?.name==='AbortError'?'Study A.I quá thời gian phản hồi.':'Study A.I tạm thời chưa phản hồi. Vui lòng thử lại.'});
+        return unavailable(geminiFailure+'+'+openAiFailure);
       }
     }
-    const latencyMs=Date.now()-started;
-    return res.status(502).json({failureClass:geminiFailure,error:'Study A.I tạm thời chưa phản hồi. Vui lòng thử lại.',latencyMs});
+    return unavailable(geminiFailure);
   }finally{clearTimeout(timer)}
 }
