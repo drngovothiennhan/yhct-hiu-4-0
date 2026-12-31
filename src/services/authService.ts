@@ -25,8 +25,13 @@ export async function consumeEcosystemSsoBridge():Promise<boolean>{
 
 export async function openEcosystemHomeWithSession():Promise<void>{
   const target=new URL(ECOSYSTEM_HOME_URL);
+  let timeout:number|undefined;
   try{
-    const {data:{session}}=await supabase.auth.getSession();
+    // Returning home must still work when session refresh stalls.
+    const session=await Promise.race([
+      supabase.auth.getSession().then(({data})=>data.session),
+      new Promise<null>(resolve=>{timeout=window.setTimeout(()=>resolve(null),1800)}),
+    ]);
     if(session?.access_token&&session?.refresh_token){
       const fragment=new URLSearchParams({
         [ECOSYSTEM_SSO_FLAG]:'1',
@@ -35,7 +40,7 @@ export async function openEcosystemHomeWithSession():Promise<void>{
       });
       target.hash=fragment.toString();
     }
-  }catch{}
+  }catch{}finally{window.clearTimeout(timeout)}
   window.location.assign(target.toString());
 }
 
